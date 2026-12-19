@@ -296,6 +296,66 @@
     .hand-dealing .uno-card {
       animation: handCardPop 0.28s cubic-bezier(0.22, 1, 0.36, 1) backwards;
     }
+
+    /* Brutal Screen Shake & Flying Card Throw */
+    @keyframes screenShake {
+      0%, 100% { transform: translate(0, 0); }
+      15% { transform: translate(-7px, 4px) rotate(-0.5deg); }
+      30% { transform: translate(7px, -4px) rotate(0.5deg); }
+      45% { transform: translate(-6px, -3px); }
+      60% { transform: translate(6px, 3px); }
+      75% { transform: translate(-3px, 2px); }
+    }
+    .shake-brutal { animation: screenShake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+    .throw-fly-card {
+      position: fixed;
+      z-index: 70;
+      pointer-events: none;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+      will-change: transform, opacity;
+    }
+    .opponents-compact {
+      display: flex !important;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px !important;
+    }
+    .opponents-compact > div {
+      flex: 1 1 112px;
+      max-width: 150px;
+      padding: 6px 8px !important;
+    }
+
+    /* True 16:9 Widescreen Landscape Mode on Phones */
+    body.force-landscape {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vh !important;
+      height: 100vw !important;
+      min-height: 0 !important;
+      transform: rotate(90deg) translateY(-100%);
+      transform-origin: top left;
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+    body.force-landscape .stage-16-9 {
+      aspect-ratio: 16 / 9;
+      width: 100%;
+      max-height: calc(100vw - 54px);
+      min-height: 0;
+      border-radius: 14px;
+    }
+    @media (orientation: landscape) and (max-height: 540px) {
+      .stage-16-9 {
+        aspect-ratio: 16 / 9;
+        max-height: calc(100vh - 48px);
+        padding-top: 4px !important;
+        padding-bottom: 4px !important;
+      }
+      header { padding-top: 4px !important; padding-bottom: 4px !important; }
+      .hand-fan { padding-top: 12px !important; min-height: 92px !important; }
+    }
   </style>
 </head>
 <body class="arena-bg nomercy-theme min-h-screen flex flex-col">
@@ -325,6 +385,9 @@
       </button>
       <button id="btnRules" type="button" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs sm:text-sm font-bold text-white transition">
         ? Rules
+      </button>
+      <button id="btnLandscape" type="button" class="px-2.5 py-1.5 rounded-xl bg-amber-500/85 hover:bg-amber-400 text-xs sm:text-sm font-black text-black transition" title="16:9 Fullscreen Landscape Mode">
+        ⛶ 16:9
       </button>
       <button id="btnMusic" type="button" class="px-2.5 py-1.5 rounded-xl bg-purple-600/75 hover:bg-purple-500 text-xs sm:text-sm font-bold text-white transition" title="Background Music">
         🎵
@@ -476,6 +539,14 @@
               <button id="togDrawOne" type="button" class="toggle-pill on" aria-label="Toggle Draw 1 Card"></button>
             </div>
 
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="font-bold text-white">🤝 Online Room 2v2 Teams</div>
+                <div class="text-[11px] text-zinc-400">Host a 2v2 partner room online</div>
+              </div>
+              <button id="togOnline2v2" type="button" class="toggle-pill off" aria-label="Toggle Online 2v2"></button>
+            </div>
+
             <div class="flex items-center justify-between pt-1">
               <div>
                 <div class="font-bold text-white">⏱️ Turn Timer</div>
@@ -502,10 +573,13 @@
     <div class="w-full max-w-md bg-zinc-950/90 backdrop-blur-xl border border-emerald-400/40 rounded-3xl p-6 shadow-2xl text-center">
       <div class="inline-block px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-black uppercase tracking-widest mb-2">Live Online Room</div>
       <div class="text-xs text-zinc-400">Share this 4-Digit Code with friends:</div>
-      <div class="flex items-center justify-center gap-3 my-3">
-        <div id="liveRoomCodeDisplay" class="text-4xl font-black tracking-[0.25em] text-yellow-400 bg-black/60 px-5 py-2.5 rounded-2xl border border-yellow-400/40">0000</div>
-        <button id="btnCopyCode" type="button" class="px-3.5 py-3 rounded-xl bg-white/10 hover:bg-white/20 font-bold text-xs text-white transition">📋 Copy</button>
+      <div class="flex items-center justify-center gap-2.5 my-3">
+        <div id="liveRoomCodeDisplay" class="text-3xl sm:text-4xl font-black tracking-[0.22em] text-yellow-400 bg-black/60 px-4 py-2.5 rounded-2xl border border-yellow-400/40">0000</div>
+        <button id="btnCopyCode" type="button" class="px-3 py-3 rounded-xl bg-white/10 hover:bg-white/20 font-bold text-xs text-white transition">📋 Copy</button>
       </div>
+      <button id="btnShareInvite" type="button" class="w-full mb-3 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs sm:text-sm shadow-lg transition flex items-center justify-center gap-2">
+        <span>📤</span><span>Share 1-Tap WhatsApp Invite Link</span>
+      </button>
       <div id="liveRoomRulesSummary" class="text-[11px] text-zinc-400 mb-4">No Mercy • Stacking ON • 7-0 ON • 20s Timer</div>
 
       <div id="liveLobbyPlayers" class="space-y-2 mb-5 text-left"></div>
@@ -623,6 +697,9 @@
           </button>
           <button id="btnPassTurn" type="button" class="hidden px-3 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-black text-xs sm:text-sm shadow-lg transition">
             Pass ⏭️
+          </button>
+          <button id="btnCatchUno" type="button" class="hidden px-3 py-2 rounded-xl bg-gradient-to-r from-red-600 to-orange-500 hover:brightness-110 text-white font-black text-xs sm:text-sm shadow-lg pulse-danger transition">
+            🚨 CATCH! (+2)
           </button>
           <button id="btnUnoCall" type="button" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-yellow-400 to-amber-500 hover:brightness-110 text-black font-black text-xs sm:text-sm shadow-lg transition disabled:opacity-35 disabled:cursor-not-allowed" disabled>
             📢 UNO!
@@ -958,6 +1035,8 @@
       let isOnlineMatch = false;
       let onlineRoomState = null;
       let lastOnlineStatus = null;
+      let lastOnlineTopCardId = null;
+      let catchTargetSeat = null;
 
       if (hasLiveServer) {
         $('serverStatusPill').textContent = '🟢 Live Multiplayer Online';
@@ -976,6 +1055,7 @@
         sevenZero: true,
         mercyLimit: 50,
         drawUntilPlayable: false,
+        online2v2: false,
         turnTimer: 20
       };
 
@@ -998,6 +1078,7 @@
         $('togSevenZero').className = `toggle-pill ${config.sevenZero ? 'on' : 'off'}`;
         $('togMercy').className = `toggle-pill ${config.mercyLimit > 0 ? 'on' : 'off'}`;
         $('togDrawOne').className = `toggle-pill ${!config.drawUntilPlayable ? 'on' : 'off'}`;
+        $('togOnline2v2').className = `toggle-pill ${config.online2v2 ? 'on' : 'off'}`;
         document.querySelectorAll('.timer-btn').forEach(b => {
           const t = Number(b.dataset.timer);
           b.className = t === config.turnTimer
@@ -1013,6 +1094,7 @@
       $('togSevenZero').addEventListener('click', () => { config.sevenZero = !config.sevenZero; refreshConfigUI(); });
       $('togMercy').addEventListener('click', () => { config.mercyLimit = config.mercyLimit > 0 ? 0 : 50; refreshConfigUI(); });
       $('togDrawOne').addEventListener('click', () => { config.drawUntilPlayable = !config.drawUntilPlayable; refreshConfigUI(); });
+      $('togOnline2v2').addEventListener('click', () => { config.online2v2 = !config.online2v2; refreshConfigUI(); });
       document.querySelectorAll('.timer-btn').forEach(b => b.addEventListener('click', () => { config.turnTimer = Number(b.dataset.timer); refreshConfigUI(); }));
 
       // ================== BANNER & EMOTES ==================
@@ -1275,6 +1357,53 @@
         }
       }
 
+      function triggerBrutalShake() {
+        const stage = document.querySelector('.stage-16-9');
+        if (!stage) return;
+        stage.classList.remove('shake-brutal');
+        void stage.offsetWidth;
+        stage.classList.add('shake-brutal');
+      }
+
+      function playThrowAnimation(card, fromSeat) {
+        const layer = $('dealAnimLayer');
+        const discEl = $('discardPileSlot');
+        if (!layer || !discEl || !card) return;
+        const discRect = discEl.getBoundingClientRect();
+        if (discRect.width === 0) return;
+
+        let startX = discRect.left;
+        let startY = discRect.top + 120;
+        const seatBox = document.querySelector(`[data-seat-box="${fromSeat}"]`);
+        if (seatBox) {
+          const r = seatBox.getBoundingClientRect();
+          startX = r.left + r.width / 2 - 38;
+          startY = r.top + r.height / 2 - 54;
+        } else {
+          const hr = $('playerHand').getBoundingClientRect();
+          startX = hr.left + hr.width / 2 - 38;
+          startY = hr.top + 10;
+        }
+
+        const fly = renderCardElement(card, false, false, null);
+        fly.classList.add('throw-fly-card');
+        fly.style.left = startX + 'px';
+        fly.style.top = startY + 'px';
+        fly.style.transform = 'translate(0px, 0px) scale(0.75) rotate(-14deg)';
+        fly.style.opacity = '1';
+        layer.appendChild(fly);
+
+        const dx = discRect.left - startX;
+        const dy = discRect.top - startY;
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            fly.style.transform = `translate(${dx}px, ${dy}px) scale(1.04) rotate(0deg)`;
+            fly.style.opacity = '0.9';
+          });
+        });
+        setTimeout(() => fly.remove(), 310);
+      }
+
       function startLocalMatch(mode) {
         ensureAudio();
         isOnlineMatch = false;
@@ -1472,14 +1601,42 @@
           return;
         }
 
+        playThrowAnimation(card, seatIdx);
+        if (isBrutal) triggerBrutalShake();
+
         if (player.hand.length === 1) {
-          if (player.isAI || player.saidUno) {
-            player.saidUno = true;
+          if (player.isAI) {
+            if (Math.random() < 0.75) {
+              player.saidUno = true;
+              SFX.uno();
+              showBanner(`📢 ${player.name} yelled UNO!`, 'gold');
+              speakAnnouncement('UNO!', true);
+            } else {
+              player.saidUno = false;
+              showBanner(`⚠️ ${player.name} forgot UNO — tap CATCH!`, 'danger');
+            }
+          } else if (player.saidUno) {
             SFX.uno();
-            showBanner(`📢 ${player.name} yelled UNO!`, 'gold');
+            showBanner(`📢 ${player.name} called UNO!`, 'gold');
+            speakAnnouncement('UNO!', true);
           } else {
-            showBanner(`Forgot UNO! ${player.name} draws +2!`, 'danger');
-            for (let k = 0; k < 2; k++) { const c = localDrawOne(); if (c) player.hand.push(c); }
+            player.saidUno = false;
+            showBanner(`⚠️ Tap UNO! before a bot catches you!`, 'danger');
+            // Give human 2.6 seconds to hit UNO before a bot catches them!
+            sched(() => {
+              if (!local.gameOver && !player.eliminated && player.hand.length === 1 && !player.saidUno) {
+                const botCatcher = localActive().find(p => p.isAI);
+                if (botCatcher) {
+                  for (let k = 0; k < 2; k++) { const c = localDrawOne(); if (c) player.hand.push(c); }
+                  SFX.brutal();
+                  triggerBrutalShake();
+                  showBanner(`🚨 ${botCatcher.name} CAUGHT you! (+2 Cards)`, 'danger');
+                  speakAnnouncement('Caught! Draw 2!', true);
+                  localCheckMercy(player);
+                  renderLocalArena();
+                }
+              }
+            }, 2600);
           }
         } else {
           player.saidUno = false;
@@ -1792,6 +1949,7 @@
         socket.on('game_banner', ({ text, variant }) => showBanner(text, variant));
         socket.on('card_spoken', ({ text, sfx }) => {
           if (sfx && SFX[sfx]) SFX[sfx]();
+          if (sfx === 'brutal' || sfx === 'knockout') triggerBrutalShake();
           speakAnnouncement(text, sfx === 'brutal' || sfx === 'crazy' || sfx === 'uno' || sfx === 'knockout');
         });
         socket.on('player_emote', ({ seat, emote }) => triggerEmoteBubble(seat, emote));
@@ -1901,7 +2059,11 @@
           });
 
           if (justStartedOnline) {
+            lastOnlineTopCardId = rs.topCard ? rs.topCard.id : null;
             requestAnimationFrame(() => playDealAnimation());
+          } else if (rs.status === 'playing' && rs.topCard && rs.topCard.id !== lastOnlineTopCardId) {
+            lastOnlineTopCardId = rs.topCard.id;
+            playThrowAnimation(rs.topCard, rs.currentIdx);
           }
 
           // Show server-requested prompts (Color picker / 7-Swap / Roulette)
@@ -2039,8 +2201,12 @@
         const limit = rules.mercyLimit || 50;
         const is2v2 = rules.teamMode === '2v2';
 
-        // Opponents Bar
+        // Opponents Bar (Compact strip when 5+ opponents so 10-player fits cleanly on mobile!)
         const bar = $('opponentsBar');
+        const oppCount = players.filter(p => p.seat !== viewerSeat).length;
+        bar.className = oppCount >= 5
+          ? 'opponents-compact w-full relative'
+          : 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2 w-full relative';
         bar.innerHTML = '';
         players.forEach(p => {
           if (p.seat === viewerSeat) return;
@@ -2050,7 +2216,8 @@
           const teamTag = is2v2 ? `<span class="text-[9px] font-black px-1.5 py-0.5 rounded ${p.team === 1 ? 'bg-sky-500/25 text-sky-300' : 'bg-rose-500/25 text-rose-300'}">T${p.team}</span>` : '';
 
           const box = document.createElement('div');
-          box.className = `relative rounded-2xl p-2.5 border transition ${
+          box.dataset.seatBox = String(p.seat);
+          box.className = `relative rounded-2xl p-2 border transition ${
             p.eliminated ? 'bg-black/40 border-red-900/50 opacity-50'
               : isTurn ? 'bg-amber-500/20 border-yellow-400 shadow-lg shadow-yellow-400/20'
               : 'bg-black/50 border-white/10'
@@ -2133,7 +2300,19 @@
             $('btnPassTurn').classList.add('hidden');
           }
 
-          $('btnUnoCall').disabled = !(isMyTurn && myHand.length <= 2 && !me.saidUno);
+          const canCallUnoNow = !gameOver && !me.eliminated && !me.saidUno && ((isMyTurn && myHand.length <= 2) || myHand.length === 1);
+          $('btnUnoCall').disabled = !canCallUnoNow;
+
+          // Check if any opponent has 1 card without saying UNO! -> show CATCH! (+2) button
+          const catchable = !gameOver ? players.find(p => p.seat !== viewerSeat && !p.eliminated && p.cardCount === 1 && !p.saidUno) : null;
+          if (catchable) {
+            catchTargetSeat = catchable.seat;
+            $('btnCatchUno').textContent = `🚨 CATCH ${catchable.name.slice(0, 8)}! (+2)`;
+            $('btnCatchUno').classList.remove('hidden');
+          } else {
+            catchTargetSeat = null;
+            $('btnCatchUno').classList.add('hidden');
+          }
           $('btnUnoCall').textContent = me.saidUno ? '✓ UNO!' : '📢 UNO!';
 
           const handEl = $('playerHand');
@@ -2262,13 +2441,13 @@
           name,
           rules: {
             deckMode: config.deckMode,
-            teamMode: 'ffa',
+            teamMode: config.online2v2 ? '2v2' : 'ffa',
             stacking: config.stacking,
             sevenZero: config.sevenZero,
             mercyLimit: config.mercyLimit,
             drawUntilPlayable: config.drawUntilPlayable,
             turnTimer: config.turnTimer,
-            maxPlayers: config.playerCount
+            maxPlayers: config.online2v2 ? 4 : config.playerCount
           }
         });
       });
@@ -2290,6 +2469,47 @@
 
       $('btnAddBot').addEventListener('click', () => { if (socket) socket.emit('add_bot'); });
       $('btnStartLiveRoom').addEventListener('click', () => { if (socket) socket.emit('start_room_game'); });
+      $('btnCatchUno').addEventListener('click', () => {
+        ensureAudio();
+        if (catchTargetSeat === null) return;
+        if (isOnlineMatch && socket) {
+          socket.emit('catch_uno', { targetSeat: catchTargetSeat });
+        } else {
+          const target = local.players[catchTargetSeat];
+          if (!target || target.eliminated || target.hand.length !== 1 || target.saidUno) return;
+          for (let k = 0; k < 2; k++) { const c = localDrawOne(); if (c) target.hand.push(c); }
+          SFX.brutal();
+          triggerBrutalShake();
+          showBanner(`🚨 You CAUGHT ${target.name}! (+2 Cards)`, 'gold');
+          speakAnnouncement(`Caught! ${target.name} draws 2!`, true);
+          localCheckMercy(target);
+          renderLocalArena();
+        }
+      });
+
+      $('btnShareInvite').addEventListener('click', () => {
+        const code = $('liveRoomCodeDisplay').textContent.trim();
+        const inviteUrl = `${window.location.origin}/?room=${encodeURIComponent(code)}`;
+        const shareText = `🔥 Aaja UNO Show 'Em No Mercy khelte hain! Room Code: ${code} — Seedha join karo: ${inviteUrl}`;
+        if (navigator.share) {
+          navigator.share({ title: "UNO! Show 'Em No Mercy", text: shareText, url: inviteUrl }).catch(() => {});
+        } else {
+          const waUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
+          window.open(waUrl, '_blank', 'noopener');
+        }
+      });
+
+      // Auto-detect ?room=XXXX invite link on page load!
+      try {
+        const urlRoom = new URLSearchParams(window.location.search).get('room');
+        if (urlRoom && /^\d{4}$/.test(urlRoom.trim())) {
+          $('joinCodeInput').value = urlRoom.trim();
+          $('btnJoinRoom').textContent = `Join #${urlRoom.trim()} 🔥`;
+          $('btnJoinRoom').classList.add('pulse-danger');
+          showBanner(`Invite Ready! Tap "Join #${urlRoom.trim()}"`, 'gold');
+        }
+      } catch (_) {}
+
       $('btnCopyCode').addEventListener('click', () => {
         const code = $('liveRoomCodeDisplay').textContent;
         if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -2343,11 +2563,11 @@
         if (isOnlineMatch && socket) {
           socket.emit('call_uno');
         } else {
-          const cur = local.players[local.currentIdx];
-          if (!cur || cur.isAI || local.gameOver) return;
-          cur.saidUno = true;
+          const viewer = local.players[getLocalViewerIndex()];
+          if (!viewer || viewer.isAI || local.gameOver || viewer.hand.length > 2) return;
+          viewer.saidUno = true;
           SFX.uno();
-          showBanner(`📢 ${cur.name} yelled UNO!`, 'gold');
+          showBanner(`📢 ${viewer.name} yelled UNO!`, 'gold');
           speakAnnouncement('UNO!', true);
           renderLocalArena();
         }
@@ -2436,6 +2656,40 @@
       $('btnPlayLocalInstead').addEventListener('click', () => {
         $('hostInfoModal').classList.add('hidden');
         startLocalMatch('quick');
+      });
+
+      let forcedLandscape = false;
+      $('btnLandscape').addEventListener('click', async () => {
+        ensureAudio();
+        const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+        if (!isFs && !forcedLandscape) {
+          let lockedNative = false;
+          try {
+            const el = document.documentElement;
+            if (el.requestFullscreen) await el.requestFullscreen();
+            else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+            if (screen.orientation && screen.orientation.lock) {
+              await screen.orientation.lock('landscape');
+              lockedNative = true;
+            }
+          } catch (_) {}
+          if (!lockedNative && window.innerHeight > window.innerWidth) {
+            forcedLandscape = true;
+            document.body.classList.add('force-landscape');
+          }
+          $('btnLandscape').textContent = '✕ Exit';
+          showBanner('📺 16:9 Landscape Mode ON!', 'gold');
+        } else {
+          forcedLandscape = false;
+          document.body.classList.remove('force-landscape');
+          try {
+            if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
+            if (document.fullscreenElement && document.exitFullscreen) await document.exitFullscreen();
+            else if (document.webkitFullscreenElement && document.webkitExitFullscreen) document.webkitExitFullscreen();
+          } catch (_) {}
+          $('btnLandscape').textContent = '⛶ 16:9';
+        }
+        setTimeout(() => window.dispatchEvent(new Event('resize')), 180);
       });
 
       $('btnMusic').addEventListener('click', () => {
