@@ -387,19 +387,23 @@ function playCardServer(room, seatIdx, cardId) {
     return;
   }
 
-  // UNO check
+  // UNO check (Catchable if forgotten!)
   if (player.hand.length === 1) {
     if (player.isAI) {
-      player.saidUno = true;
-      emitBanner(room, `${player.name} yelled UNO!`, 'gold');
-    } else if (player.saidUno) {
-      emitBanner(room, `${player.name} called UNO!`, 'gold');
-    } else {
-      emitBanner(room, `Forgot UNO! ${player.name} draws +2!`, 'danger');
-      for (let i = 0; i < 2; i++) {
-        const c = drawOne(room);
-        if (c) player.hand.push(c);
+      // Bots mostly yell UNO, but occasionally forget (20%) so humans can CATCH them!
+      if (Math.random() < 0.8) {
+        player.saidUno = true;
+        emitBanner(room, `📢 ${player.name} yelled UNO!`, 'gold');
+        emitSpoken(room, 'UNO!', 'uno');
+      } else {
+        player.saidUno = false;
       }
+    } else if (player.saidUno) {
+      emitBanner(room, `📢 ${player.name} called UNO!`, 'gold');
+      emitSpoken(room, 'UNO!', 'uno');
+    } else {
+      player.saidUno = false;
+      emitBanner(room, `⚠️ ${player.name} has 1 card — CATCH THEM!`, 'danger');
     }
   } else {
     player.saidUno = false;
@@ -883,6 +887,25 @@ io.on('connection', (socket) => {
       emitSpoken(room, 'UNO!', 'uno');
       broadcastRoom(room);
     }
+  });
+
+  socket.on('catch_uno', ({ targetSeat }) => {
+    const room = rooms.get(socket.data.roomCode);
+    if (!room || room.status !== 'playing') return;
+    const catcherSeat = room.players.findIndex(p => p.socketId === socket.id);
+    if (catcherSeat === -1 || catcherSeat === targetSeat) return;
+    const target = room.players[targetSeat];
+    if (!target || target.eliminated || target.hand.length !== 1 || target.saidUno) return;
+    const catcher = room.players[catcherSeat];
+    for (let i = 0; i < 2; i++) {
+      const c = drawOne(room);
+      if (c) target.hand.push(c);
+    }
+    target.saidUno = false;
+    emitBanner(room, `🚨 ${catcher.name} CAUGHT ${target.name}! (+2 Cards)`, 'danger');
+    emitSpoken(room, `Caught! ${target.name} draws 2!`, 'brutal');
+    checkMercy(room, target);
+    broadcastRoom(room);
   });
 
   socket.on('prompt_response', ({ value }) => {
