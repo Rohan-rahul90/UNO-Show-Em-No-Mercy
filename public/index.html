@@ -520,7 +520,7 @@
                 <div class="font-bold text-white">🔄 7-0 Swap &amp; Pass</div>
                 <div class="text-[11px] text-zinc-400">7 swaps hand, 0 rotates all</div>
               </div>
-              <button id="togSevenZero" type="button" class="toggle-pill on" aria-label="Toggle 7-0 Rule"></button>
+              <button id="togSevenZero" type="button" class="toggle-pill off" aria-label="Toggle 7-0 Rule"></button>
             </div>
 
             <div class="flex items-center justify-between">
@@ -699,7 +699,7 @@
             Pass ⏭️
           </button>
           <button id="btnCatchUno" type="button" class="hidden px-3 py-2 rounded-xl bg-gradient-to-r from-red-600 to-orange-500 hover:brightness-110 text-white font-black text-xs sm:text-sm shadow-lg pulse-danger transition">
-            🚨 CATCH! (+2)
+            🚨 CATCH! (+10)
           </button>
           <button id="btnUnoCall" type="button" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-yellow-400 to-amber-500 hover:brightness-110 text-black font-black text-xs sm:text-sm shadow-lg transition disabled:opacity-35 disabled:cursor-not-allowed" disabled>
             📢 UNO!
@@ -985,12 +985,12 @@
       };
 
       // Crazy Voice Card Announcer (Web Speech API)
-      function getSpokenCardText(card, chosenColor = null) {
+      function getSpokenCardText(card, chosenColor = null, sevenZeroOn = false) {
         const colorMap = { red: 'Red', blue: 'Blue', green: 'Green', yellow: 'Yellow' };
         const cName = colorMap[card.color] || (chosenColor ? colorMap[chosenColor] : '');
         if (card.type === 'number') {
-          if (card.value === '7') return `${cName} 7! Swap!`;
-          if (card.value === '0') return `${cName} 0! Pass hands!`;
+          if (sevenZeroOn && card.value === '7') return `${cName} 7! Swap!`;
+          if (sevenZeroOn && card.value === '0') return `${cName} 0! Pass hands!`;
           return `${cName} ${card.value}`;
         }
         if (card.type === 'draw2') return `${cName} Plus 2!`;
@@ -1052,7 +1052,7 @@
         deckMode: 'nomercy', // 'nomercy' | 'classic'
         playerCount: 4,
         stacking: true,
-        sevenZero: true,
+        sevenZero: false,
         mercyLimit: 50,
         drawUntilPlayable: false,
         online2v2: false,
@@ -1594,7 +1594,7 @@
         else if (isCrazy) SFX.crazy();
         else if (card.value === '7' || card.value === '0') SFX.swap();
         else SFX.play();
-        speakAnnouncement(getSpokenCardText(card), isBrutal || isCrazy);
+        speakAnnouncement(getSpokenCardText(card, null, Boolean(local.rules && local.rules.sevenZero)), isBrutal || isCrazy);
 
         if (player.hand.length === 0) {
           localEndGame(player, `${player.name} emptied their hand!`);
@@ -1627,11 +1627,11 @@
               if (!local.gameOver && !player.eliminated && player.hand.length === 1 && !player.saidUno) {
                 const botCatcher = localActive().find(p => p.isAI);
                 if (botCatcher) {
-                  for (let k = 0; k < 2; k++) { const c = localDrawOne(); if (c) player.hand.push(c); }
+                  for (let k = 0; k < 10; k++) { const c = localDrawOne(); if (c) player.hand.push(c); }
                   SFX.brutal();
                   triggerBrutalShake();
-                  showBanner(`🚨 ${botCatcher.name} CAUGHT you! (+2 Cards)`, 'danger');
-                  speakAnnouncement('Caught! Draw 2!', true);
+                  showBanner(`🚨 ${botCatcher.name} CAUGHT you! (+10 Cards)`, 'danger');
+                  speakAnnouncement('Caught! Draw 10!', true);
                   localCheckMercy(player);
                   renderLocalArena();
                 }
@@ -2127,8 +2127,9 @@
 
         if (card.type === 'number') {
           center = `<span class="text-3xl sm:text-4xl font-black ${txtCls}">${card.value}</span>`;
-          if (card.value === '7') center += `<span class="text-[8px] font-black uppercase text-zinc-700 mt-0.5">SWAP</span>`;
-          else if (card.value === '0') center += `<span class="text-[8px] font-black uppercase text-zinc-700 mt-0.5">PASS</span>`;
+          const szActive = isOnlineMatch && onlineRoomState ? Boolean(onlineRoomState.rules.sevenZero) : Boolean(local.rules && local.rules.sevenZero);
+          if (szActive && card.value === '7') center += `<span class="text-[8px] font-black uppercase text-zinc-700 mt-0.5">SWAP</span>`;
+          else if (szActive && card.value === '0') center += `<span class="text-[8px] font-black uppercase text-zinc-700 mt-0.5">PASS</span>`;
         } else if (card.type === 'draw2' || card.type === 'draw4') {
           center = `<span class="text-2xl sm:text-3xl font-black ${txtCls}">${card.value}</span>`;
         } else if (card.type === 'skip') {
@@ -2307,7 +2308,7 @@
           const catchable = !gameOver ? players.find(p => p.seat !== viewerSeat && !p.eliminated && p.cardCount === 1 && !p.saidUno) : null;
           if (catchable) {
             catchTargetSeat = catchable.seat;
-            $('btnCatchUno').textContent = `🚨 CATCH ${catchable.name.slice(0, 8)}! (+2)`;
+            $('btnCatchUno').textContent = `🚨 CATCH ${catchable.name.slice(0, 8)}! (+10)`;
             $('btnCatchUno').classList.remove('hidden');
           } else {
             catchTargetSeat = null;
@@ -2477,11 +2478,11 @@
         } else {
           const target = local.players[catchTargetSeat];
           if (!target || target.eliminated || target.hand.length !== 1 || target.saidUno) return;
-          for (let k = 0; k < 2; k++) { const c = localDrawOne(); if (c) target.hand.push(c); }
+          for (let k = 0; k < 10; k++) { const c = localDrawOne(); if (c) target.hand.push(c); }
           SFX.brutal();
           triggerBrutalShake();
-          showBanner(`🚨 You CAUGHT ${target.name}! (+2 Cards)`, 'gold');
-          speakAnnouncement(`Caught! ${target.name} draws 2!`, true);
+          showBanner(`🚨 You CAUGHT ${target.name}! (+10 Cards)`, 'gold');
+          speakAnnouncement(`Caught! ${target.name} draws 10!`, true);
           localCheckMercy(target);
           renderLocalArena();
         }
