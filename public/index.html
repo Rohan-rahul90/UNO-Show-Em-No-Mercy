@@ -253,6 +253,49 @@
     .toggle-pill.on { background: #22c55e; }
     .toggle-pill.on::after { transform: translateX(18px); }
     .toggle-pill.off { background: rgba(255,255,255,0.2); }
+
+    /* Match Start Card Dealing Animation */
+    .deal-fly-card {
+      position: fixed;
+      width: 54px;
+      height: 78px;
+      border-radius: 9px;
+      border: 2px solid #ffffff;
+      background: linear-gradient(145deg, #18181b 0%, #09090b 100%);
+      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 65;
+      will-change: transform, opacity;
+      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.34s ease;
+    }
+    .deal-fly-card::before {
+      content: '';
+      position: absolute;
+      width: 78%;
+      height: 66%;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%);
+      transform: rotate(-22deg);
+    }
+    .deal-fly-card::after {
+      content: 'UNO!';
+      position: relative;
+      z-index: 2;
+      font-weight: 900;
+      font-style: italic;
+      font-size: 11px;
+      color: #fde047;
+    }
+    @keyframes handCardPop {
+      0% { transform: translateY(24px) scale(0.7); opacity: 0; }
+      100% { transform: translateY(0) scale(1); opacity: 1; }
+    }
+    .hand-dealing .uno-card {
+      animation: handCardPop 0.28s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
   </style>
 </head>
 <body class="arena-bg nomercy-theme min-h-screen flex flex-col">
@@ -425,6 +468,14 @@
               <button id="togMercy" type="button" class="toggle-pill on" aria-label="Toggle Mercy Rule"></button>
             </div>
 
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="font-bold text-white">🃏 Draw 1 Card Only</div>
+                <div class="text-[11px] text-zinc-400">ON = 1 card draw • OFF = draw until playable</div>
+              </div>
+              <button id="togDrawOne" type="button" class="toggle-pill on" aria-label="Toggle Draw 1 Card"></button>
+            </div>
+
             <div class="flex items-center justify-between pt-1">
               <div>
                 <div class="font-bold text-white">⏱️ Turn Timer</div>
@@ -569,6 +620,9 @@
         <div class="flex items-center gap-1.5 sm:gap-2">
           <button id="btnTakeStack" type="button" class="hidden px-3 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white font-black text-xs sm:text-sm shadow-lg transition">
             Take +<span id="btnTakeStackNum">0</span>
+          </button>
+          <button id="btnPassTurn" type="button" class="hidden px-3 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-black text-xs sm:text-sm shadow-lg transition">
+            Pass ⏭️
           </button>
           <button id="btnUnoCall" type="button" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-yellow-400 to-amber-500 hover:brightness-110 text-black font-black text-xs sm:text-sm shadow-lg transition disabled:opacity-35 disabled:cursor-not-allowed" disabled>
             📢 UNO!
@@ -724,6 +778,7 @@
 
   <!-- Hidden container for remote WebRTC voice audio streams -->
   <div id="remoteAudios" class="hidden"></div>
+  <div id="dealAnimLayer" class="fixed inset-0 pointer-events-none z-50 overflow-hidden"></div>
 
   <script>
     (() => {
@@ -902,6 +957,7 @@
       let socket = null;
       let isOnlineMatch = false;
       let onlineRoomState = null;
+      let lastOnlineStatus = null;
 
       if (hasLiveServer) {
         $('serverStatusPill').textContent = '🟢 Live Multiplayer Online';
@@ -919,6 +975,7 @@
         stacking: true,
         sevenZero: true,
         mercyLimit: 50,
+        drawUntilPlayable: false,
         turnTimer: 20
       };
 
@@ -940,6 +997,7 @@
         $('togStack').className = `toggle-pill ${config.stacking ? 'on' : 'off'}`;
         $('togSevenZero').className = `toggle-pill ${config.sevenZero ? 'on' : 'off'}`;
         $('togMercy').className = `toggle-pill ${config.mercyLimit > 0 ? 'on' : 'off'}`;
+        $('togDrawOne').className = `toggle-pill ${!config.drawUntilPlayable ? 'on' : 'off'}`;
         document.querySelectorAll('.timer-btn').forEach(b => {
           const t = Number(b.dataset.timer);
           b.className = t === config.turnTimer
@@ -954,6 +1012,7 @@
       $('togStack').addEventListener('click', () => { config.stacking = !config.stacking; refreshConfigUI(); });
       $('togSevenZero').addEventListener('click', () => { config.sevenZero = !config.sevenZero; refreshConfigUI(); });
       $('togMercy').addEventListener('click', () => { config.mercyLimit = config.mercyLimit > 0 ? 0 : 50; refreshConfigUI(); });
+      $('togDrawOne').addEventListener('click', () => { config.drawUntilPlayable = !config.drawUntilPlayable; refreshConfigUI(); });
       document.querySelectorAll('.timer-btn').forEach(b => b.addEventListener('click', () => { config.turnTimer = Number(b.dataset.timer); refreshConfigUI(); }));
 
       // ================== BANNER & EMOTES ==================
@@ -1087,6 +1146,7 @@
         direction: 1,
         activeColor: 'red',
         pendingDraw: 0,
+        hasDrawnThisTurn: false,
         lastDrawValue: 0,
         gameOver: false,
         busy: false,
@@ -1149,9 +1209,76 @@
         return local.mode === 'pass' ? local.currentIdx : 0;
       }
 
+      // ================== MATCH START DEALING ANIMATION ==================
+      function playDealAnimation() {
+        const layer = $('dealAnimLayer');
+        const deckEl = $('drawPileBtn');
+        const handEl = $('playerHand');
+        if (!layer || !deckEl || !handEl) return;
+
+        layer.innerHTML = '';
+        handEl.classList.add('hand-dealing');
+        setTimeout(() => handEl.classList.remove('hand-dealing'), 1200);
+
+        const deckRect = deckEl.getBoundingClientRect();
+        const startX = deckRect.left + deckRect.width / 2 - 27;
+        const startY = deckRect.top + deckRect.height / 2 - 39;
+
+        // Collect all seat targets: opponents + player's hand
+        const targets = [];
+        const oppCards = Array.from($('opponentsBar').children);
+        oppCards.forEach(el => {
+          const r = el.getBoundingClientRect();
+          if (r.width > 0) targets.push({ x: r.left + r.width / 2 - 27, y: r.top + r.height / 2 - 39 });
+        });
+        const hr = handEl.getBoundingClientRect();
+        if (hr.width > 0) {
+          targets.push({ x: hr.left + hr.width / 2 - 27, y: hr.top + hr.height / 2 - 39, isMe: true });
+        }
+        if (!targets.length) return;
+
+        // Deal 7 cards round-robin (capped to 28 flying cards so 10-player deals stay super crisp & fast)
+        const rounds = targets.length > 5 ? 4 : 7;
+        let stepIdx = 0;
+        for (let r = 0; r < rounds; r++) {
+          targets.forEach((t, tIdx) => {
+            const delay = stepIdx * 42;
+            const currentStep = stepIdx;
+            stepIdx++;
+            setTimeout(() => {
+              const card = document.createElement('div');
+              card.className = 'deal-fly-card';
+              card.style.left = startX + 'px';
+              card.style.top = startY + 'px';
+              card.style.transform = 'translate(0px, 0px) rotate(0deg) scale(0.85)';
+              card.style.opacity = '1';
+              layer.appendChild(card);
+
+              if (currentStep % 2 === 0) SFX.draw();
+
+              // Spread slightly across player's own hand
+              const spreadX = t.isMe ? (r - (rounds - 1) / 2) * 26 : (Math.random() - 0.5) * 16;
+              const dx = (t.x + spreadX) - startX;
+              const dy = t.y - startY;
+              const rot = (Math.random() - 0.5) * 34;
+
+              requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                  card.style.transform = `translate(${dx}px, ${dy}px) rotate(${rot}deg) scale(${t.isMe ? 1.05 : 0.72})`;
+                  card.style.opacity = '0.15';
+                });
+              });
+
+              setTimeout(() => card.remove(), 390);
+            }, delay);
+          });
+        }
+      }
+
       function startLocalMatch(mode) {
         ensureAudio();
         isOnlineMatch = false;
+        lastOnlineStatus = null;
         clearLocalTimers();
         local.mode = mode;
         local.rules = {
@@ -1160,6 +1287,7 @@
           stacking: config.stacking,
           sevenZero: config.sevenZero,
           mercyLimit: config.mercyLimit,
+          drawUntilPlayable: config.drawUntilPlayable,
           turnTimer: mode === 'pass' ? 0 : config.turnTimer
         };
         const totalP = mode === '2v2' ? 4 : config.playerCount;
@@ -1212,6 +1340,7 @@
 
         beginLocalTurn();
         showBanner(mode === '2v2' ? '2v2 Partner Match Started!' : 'Match Started — Show No Mercy!', 'gold');
+        requestAnimationFrame(() => playDealAnimation());
       }
 
       function beginLocalTurn() {
@@ -1257,6 +1386,7 @@
           if (alive[0]) localEndGame(alive[0], 'Last player standing!');
           return;
         }
+        local.hasDrawnThisTurn = false;
         local.currentIdx = localNextIdx(local.currentIdx, steps);
         beginLocalTurn();
       }
@@ -1546,16 +1676,32 @@
         if (local.turnTimeoutId) { clearTimeout(local.turnTimeoutId); local.turnTimeoutId = null; }
         local.busy = true;
 
-        if (local.rules.deckMode === 'classic') {
+        if (local.hasDrawnThisTurn && !player.isAI) {
+          showBanner('Play your drawn card or tap Pass!', 'default');
+          local.busy = false;
+          return;
+        }
+        if (!local.rules.drawUntilPlayable) {
           const c = localDrawOne();
           if (c) {
             player.hand.push(c);
             player.saidUno = false;
             SFX.draw();
+            if (localCheckMercy(player)) {
+              if (local.gameOver) return;
+              renderLocalArena();
+              sched(() => localAdvance(1), 800);
+              return;
+            }
             if (localCanPlay(c)) {
+              local.hasDrawnThisTurn = true;
               renderLocalArena();
               if (player.isAI) sched(() => localPlayCard(seatIdx, c.id), 480);
-              else { local.busy = false; renderLocalArena(); }
+              else {
+                local.busy = false;
+                showBanner('Drew 1 playable card — play it or tap Pass!', 'default');
+                renderLocalArena();
+              }
               return;
             }
           }
@@ -1703,6 +1849,8 @@
         });
 
         socket.on('room_state', (rs) => {
+          const justStartedOnline = rs.status === 'playing' && lastOnlineStatus !== 'playing';
+          lastOnlineStatus = rs.status;
           isOnlineMatch = true;
           onlineRoomState = rs;
 
@@ -1748,8 +1896,13 @@
             lastDrawValue: rs.lastDrawValue,
             rules: rs.rules,
             gameOver: rs.status === 'finished',
+            hasDrawnThisTurn: Boolean(rs.hasDrawnThisTurn),
             isMyTurn: rs.status === 'playing' && rs.currentIdx === rs.mySeat && !rs.pendingPrompt
           });
+
+          if (justStartedOnline) {
+            requestAnimationFrame(() => playDealAnimation());
+          }
 
           // Show server-requested prompts (Color picker / 7-Swap / Roulette)
           if (rs.pendingPrompt) {
@@ -1876,12 +2029,13 @@
           lastDrawValue: local.lastDrawValue,
           rules: local.rules,
           gameOver: local.gameOver,
+          hasDrawnThisTurn: local.hasDrawnThisTurn,
           isMyTurn: !local.gameOver && !local.busy && local.currentIdx === viewerIdx && viewer && !viewer.isAI
         });
       }
 
       function renderSharedArena(view) {
-        const { players, viewerSeat, myHand, topCard, activeColor, direction, currentIdx, deckCount, pendingDraw, lastDrawValue, rules, gameOver, isMyTurn } = view;
+        const { players, viewerSeat, myHand, topCard, activeColor, direction, currentIdx, deckCount, pendingDraw, lastDrawValue, rules, gameOver, isMyTurn, hasDrawnThisTurn } = view;
         const limit = rules.mercyLimit || 50;
         const is2v2 = rules.teamMode === '2v2';
 
@@ -1971,7 +2125,12 @@
             $('drawBtnHint').textContent = `Take +${pendingDraw}`;
           } else {
             $('btnTakeStack').classList.add('hidden');
-            $('drawBtnHint').textContent = 'Draw';
+            $('drawBtnHint').textContent = rules.drawUntilPlayable ? 'Draw' : 'Draw 1';
+          }
+          if (isMyTurn && hasDrawnThisTurn && pendingDraw === 0) {
+            $('btnPassTurn').classList.remove('hidden');
+          } else {
+            $('btnPassTurn').classList.add('hidden');
           }
 
           $('btnUnoCall').disabled = !(isMyTurn && myHand.length <= 2 && !me.saidUno);
@@ -2107,6 +2266,7 @@
             stacking: config.stacking,
             sevenZero: config.sevenZero,
             mercyLimit: config.mercyLimit,
+            drawUntilPlayable: config.drawUntilPlayable,
             turnTimer: config.turnTimer,
             maxPlayers: config.playerCount
           }
@@ -2153,6 +2313,17 @@
           const cur = local.players[local.currentIdx];
           if (!cur || cur.isAI || local.busy || local.gameOver) return;
           localDrawAction(local.currentIdx);
+        }
+      });
+
+      $('btnPassTurn').addEventListener('click', () => {
+        ensureAudio();
+        if (isOnlineMatch && socket) {
+          socket.emit('pass_turn');
+        } else {
+          if (!local.hasDrawnThisTurn || local.busy || local.gameOver) return;
+          showBanner(`${local.players[local.currentIdx].name} passed turn.`, 'default');
+          localAdvance(1);
         }
       });
 
