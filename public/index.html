@@ -1,0 +1,1957 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>UNO!™ Show 'Em No Mercy — Online &amp; 2v2 Arena</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: #090c16;
+      color: #f8fafc;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    /* UNO Mobile vibrant arena backdrop */
+    .arena-bg {
+      background:
+        radial-gradient(ellipse at 50% 44%, rgba(30, 64, 175, 0.38) 0%, rgba(15, 23, 42, 0.92) 56%, #070a12 100%);
+    }
+    .arena-bg.nomercy-theme {
+      background:
+        radial-gradient(ellipse at 50% 44%, rgba(185, 28, 28, 0.42) 0%, rgba(36, 9, 18, 0.9) 55%, #090507 100%);
+    }
+
+    /* Center rotating orbital ring */
+    .orbit-ring {
+      position: relative;
+      border-radius: 999px;
+      padding: 18px 28px;
+      border: 2px dashed rgba(255,255,255,0.22);
+      transition: border-color 0.35s ease, box-shadow 0.35s ease;
+    }
+    .orbit-red { border-color: rgba(239, 68, 68, 0.85); box-shadow: 0 0 42px rgba(239, 68, 68, 0.32), inset 0 0 28px rgba(239, 68, 68, 0.16); }
+    .orbit-blue { border-color: rgba(59, 130, 246, 0.85); box-shadow: 0 0 42px rgba(59, 130, 246, 0.32), inset 0 0 28px rgba(59, 130, 246, 0.16); }
+    .orbit-green { border-color: rgba(34, 197, 94, 0.85); box-shadow: 0 0 42px rgba(34, 197, 94, 0.32), inset 0 0 28px rgba(34, 197, 94, 0.16); }
+    .orbit-yellow { border-color: rgba(250, 204, 21, 0.9); box-shadow: 0 0 42px rgba(250, 204, 21, 0.34), inset 0 0 28px rgba(250, 204, 21, 0.16); }
+
+    /* Card styles */
+    .uno-card {
+      position: relative;
+      width: 74px;
+      height: 108px;
+      border-radius: 12px;
+      border: 3px solid #ffffff;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(0,0,0,0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease, filter 0.18s ease;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    @media (min-width: 640px) {
+      .uno-card { width: 88px; height: 128px; border-radius: 14px; }
+    }
+    .uno-card.playable {
+      cursor: pointer;
+      transform: translateY(-6px);
+      box-shadow: 0 12px 22px rgba(0, 0, 0, 0.65), 0 0 0 2px #fde047, 0 0 16px rgba(250, 204, 21, 0.55);
+    }
+    .uno-card.playable:hover {
+      transform: translateY(-18px) scale(1.07);
+      z-index: 30 !important;
+      box-shadow: 0 20px 30px rgba(0, 0, 0, 0.78), 0 0 0 3px #fef08a, 0 0 24px rgba(250, 204, 21, 0.9);
+    }
+    .uno-card.unplayable {
+      filter: brightness(0.54) saturate(0.68);
+      cursor: not-allowed;
+    }
+    .uno-card-oval {
+      position: absolute;
+      width: 84%;
+      height: 76%;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.95);
+      transform: rotate(-22deg);
+      box-shadow: inset 0 2px 5px rgba(0,0,0,0.18);
+    }
+    .uno-card.wild .uno-card-oval {
+      background: linear-gradient(135deg, #18181b 0%, #27272a 100%);
+      border: 2px solid rgba(255,255,255,0.22);
+    }
+    .uno-corner {
+      position: absolute;
+      font-weight: 900;
+      font-size: 12px;
+      line-height: 1;
+      color: #ffffff;
+      text-shadow: 1px 1px 0 rgba(0,0,0,0.65);
+      z-index: 2;
+    }
+    @media (min-width: 640px) { .uno-corner { font-size: 14px; } }
+    .uno-corner.tl { top: 5px; left: 6px; }
+    .uno-corner.br { bottom: 5px; right: 6px; transform: rotate(180deg); }
+    .uno-center {
+      position: relative;
+      z-index: 2;
+      font-weight: 900;
+      text-align: center;
+      line-height: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .card-red { background: linear-gradient(155deg, #ef4444 0%, #b91c1c 100%); }
+    .card-blue { background: linear-gradient(155deg, #3b82f6 0%, #1d4ed8 100%); }
+    .card-green { background: linear-gradient(155deg, #22c55e 0%, #15803d 100%); }
+    .card-yellow { background: linear-gradient(155deg, #facc15 0%, #ca8a04 100%); }
+    .card-wild { background: linear-gradient(155deg, #18181b 0%, #09090b 100%); }
+
+    .text-card-red { color: #dc2626; }
+    .text-card-blue { color: #2563eb; }
+    .text-card-green { color: #16a34a; }
+    .text-card-yellow { color: #ca8a04; }
+
+    .uno-back {
+      background: linear-gradient(145deg, #18181b 0%, #09090b 100%);
+      border: 3px solid #ffffff;
+    }
+    .uno-back-oval {
+      position: absolute;
+      width: 82%;
+      height: 70%;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%);
+      transform: rotate(-22deg);
+    }
+    .wild-wheel {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: conic-gradient(#ef4444 0 90deg, #3b82f6 90deg 180deg, #facc15 180deg 270deg, #22c55e 270deg 360deg);
+      border: 2px solid #fff;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+    }
+
+    .hand-scroll {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255,255,255,0.28) transparent;
+    }
+    .hand-scroll::-webkit-scrollbar { height: 6px; }
+    .hand-scroll::-webkit-scrollbar-track { background: transparent; }
+    .hand-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.28); border-radius: 999px; }
+
+    @keyframes popIn {
+      0% { transform: scale(0.75) translateY(12px); opacity: 0; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+    .animate-pop { animation: popIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    @keyframes bannerSlide {
+      0% { transform: translate(-50%, -18px) scale(0.92); opacity: 0; }
+      14% { transform: translate(-50%, 0) scale(1.03); opacity: 1; }
+      86% { transform: translate(-50%, 0) scale(1); opacity: 1; }
+      100% { transform: translate(-50%, -10px) scale(0.95); opacity: 0; }
+    }
+    .banner-anim { animation: bannerSlide 2.1s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    @keyframes emoteFloat {
+      0% { transform: translateY(6px) scale(0.7); opacity: 0; }
+      15% { transform: translateY(0) scale(1.06); opacity: 1; }
+      85% { transform: translateY(-4px) scale(1); opacity: 1; }
+      100% { transform: translateY(-12px) scale(0.9); opacity: 0; }
+    }
+    .emote-bubble { animation: emoteFloat 2.3s ease forwards; }
+
+    @keyframes pulseDanger {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.75); }
+      50% { box-shadow: 0 0 0 11px rgba(239, 68, 68, 0); }
+    }
+    .pulse-danger { animation: pulseDanger 1.15s infinite; }
+
+    /* UNO Mobile Style Toggle Switch */
+    .toggle-pill {
+      width: 42px;
+      height: 24px;
+      border-radius: 999px;
+      position: relative;
+      transition: background 0.2s ease;
+      cursor: pointer;
+    }
+    .toggle-pill::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 0.2s ease;
+    }
+    .toggle-pill.on { background: #22c55e; }
+    .toggle-pill.on::after { transform: translateX(18px); }
+    .toggle-pill.off { background: rgba(255,255,255,0.2); }
+  </style>
+</head>
+<body class="arena-bg nomercy-theme min-h-screen flex flex-col">
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="w-full px-3 sm:px-5 py-2.5 bg-black/55 backdrop-blur-md border-b border-white/10 flex items-center justify-between gap-2 z-30">
+    <div class="flex items-center gap-2 min-w-0">
+      <div class="px-2.5 py-1 rounded-xl bg-gradient-to-br from-red-600 via-red-600 to-amber-500 border border-yellow-300/80 shadow-md flex items-center gap-1.5 shrink-0">
+        <span class="font-black italic tracking-tight text-yellow-200 text-base sm:text-lg leading-none">UNO!</span>
+        <span class="text-[10px] font-black uppercase tracking-wider text-white bg-black/65 px-1.5 py-0.5 rounded">NO MERCY</span>
+      </div>
+      <span id="serverStatusPill" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400/30 truncate">
+        Local Arena
+      </span>
+    </div>
+
+    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <button id="btnRules" type="button" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs sm:text-sm font-bold text-white transition">
+        ? Rules
+      </button>
+      <button id="btnSound" type="button" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs sm:text-sm font-bold text-white transition" title="Sound">
+        🔊
+      </button>
+      <button id="btnHome" type="button" class="hidden px-2.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-xs sm:text-sm font-bold text-white transition">
+        Lobby
+      </button>
+    </div>
+  </header>
+
+  <!-- FLOATING BANNER -->
+  <div id="eventBanner" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none hidden">
+    <div id="eventBannerInner" class="px-5 py-2.5 rounded-2xl font-black text-xs sm:text-sm tracking-wide uppercase shadow-2xl border-2 text-center whitespace-nowrap"></div>
+  </div>
+
+  <!-- ==================== HOME / UNO MOBILE DASHBOARD ==================== -->
+  <main id="homeScreen" class="flex-1 flex items-center justify-center p-3 sm:p-5">
+    <div class="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+      <!-- Left: Mode Cards (UNO! Mobile Style) -->
+      <div class="lg:col-span-7 bg-zinc-950/80 backdrop-blur-xl border border-white/15 rounded-3xl p-5 sm:p-6 shadow-2xl flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-4">
+            <div>
+              <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-white">
+                UNO! <span class="text-yellow-400">Show 'Em</span> <span class="text-red-500">No Mercy</span>
+              </h1>
+              <p class="text-xs text-zinc-400 mt-0.5">UNO!™ Mobile-style gameplay • Turn Timer • Emotes • 2v2 • Live Rooms</p>
+            </div>
+          </div>
+
+          <!-- Player Name -->
+          <div class="mb-4">
+            <label for="playerNameInput" class="block text-[11px] font-extrabold uppercase tracking-wider text-zinc-400 mb-1.5">Player Name</label>
+            <input id="playerNameInput" type="text" value="You" maxlength="16" class="w-full px-4 py-2.5 rounded-xl bg-white/10 border border-white/15 text-white font-bold text-sm focus:outline-none focus:border-yellow-400" placeholder="Enter your name" />
+          </div>
+
+          <!-- 4 Big Mode Tiles -->
+          <div class="grid grid-cols-2 gap-3 mb-4">
+            <button id="tileOnline" type="button" class="group relative overflow-hidden p-4 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-800 border-2 border-emerald-300/60 text-left shadow-lg hover:brightness-110 active:scale-[0.98] transition">
+              <div class="text-2xl mb-1">🌐</div>
+              <div class="font-black text-white text-sm sm:text-base leading-tight">Online Room</div>
+              <div class="text-[11px] text-emerald-100/90 mt-0.5">4-digit code across phones</div>
+              <span id="onlineBadge" class="inline-block mt-2 px-2 py-0.5 rounded-full text-[10px] font-black bg-black/40 text-emerald-200">LIVE READY</span>
+            </button>
+
+            <button id="tileQuick" type="button" class="group relative overflow-hidden p-4 rounded-2xl bg-gradient-to-br from-red-600 to-rose-800 border-2 border-yellow-300/70 text-left shadow-lg hover:brightness-110 active:scale-[0.98] transition">
+              <div class="text-2xl mb-1">🔥</div>
+              <div class="font-black text-white text-sm sm:text-base leading-tight">Quick Play</div>
+              <div class="text-[11px] text-red-100/90 mt-0.5">Instant match vs Smart Bots</div>
+              <span class="inline-block mt-2 px-2 py-0.5 rounded-full text-[10px] font-black bg-black/40 text-yellow-300">PLAY NOW</span>
+            </button>
+
+            <button id="tile2v2" type="button" class="group relative overflow-hidden p-4 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-800 border-2 border-sky-300/60 text-left shadow-lg hover:brightness-110 active:scale-[0.98] transition">
+              <div class="text-2xl mb-1">🤝</div>
+              <div class="font-black text-white text-sm sm:text-base leading-tight">2v2 Partner</div>
+              <div class="text-[11px] text-blue-100/90 mt-0.5">Team up with opposite seat</div>
+              <span class="inline-block mt-2 px-2 py-0.5 rounded-full text-[10px] font-black bg-black/40 text-sky-200">TEAM MODE</span>
+            </button>
+
+            <button id="tilePass" type="button" class="group relative overflow-hidden p-4 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-700 border-2 border-amber-200/60 text-left shadow-lg hover:brightness-110 active:scale-[0.98] transition">
+              <div class="text-2xl mb-1">📱</div>
+              <div class="font-black text-white text-sm sm:text-base leading-tight">Pass &amp; Play</div>
+              <div class="text-[11px] text-amber-100/95 mt-0.5">Friends on same phone</div>
+              <span class="inline-block mt-2 px-2 py-0.5 rounded-full text-[10px] font-black bg-black/40 text-white">LOCAL</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick Join Online Room Bar -->
+        <div class="p-3 rounded-2xl bg-white/5 border border-white/10 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+          <input id="joinCodeInput" type="text" maxlength="4" inputmode="numeric" placeholder="4-Digit Room Code (e.g. 4829)" class="flex-1 px-3.5 py-2 rounded-xl bg-black/50 border border-white/15 text-white font-black tracking-widest text-center sm:text-left text-sm focus:outline-none focus:border-emerald-400" />
+          <button id="btnJoinRoom" type="button" class="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-sm transition shrink-0">
+            Join Room
+          </button>
+        </div>
+      </div>
+
+      <!-- Right: House Rules Customizer (UNO! Mobile Room Mode Style) -->
+      <div class="lg:col-span-5 bg-zinc-950/80 backdrop-blur-xl border border-white/15 rounded-3xl p-5 sm:p-6 shadow-2xl flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-base font-black uppercase tracking-wider text-yellow-400">⚙️ House Rules</h2>
+            <span class="text-[11px] font-bold text-zinc-400">Room &amp; Solo</span>
+          </div>
+
+          <!-- Deck Type -->
+          <div class="mb-4">
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">Deck Mode</label>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="deckNoMercy" type="button" class="py-2 px-3 rounded-xl bg-red-600 border border-red-400 text-white font-extrabold text-xs">No Mercy (168)</button>
+              <button id="deckClassic" type="button" class="py-2 px-3 rounded-xl bg-white/5 border border-white/10 text-zinc-300 font-extrabold text-xs">Classic (108)</button>
+            </div>
+          </div>
+
+          <!-- Players Count -->
+          <div class="mb-4">
+            <div class="flex justify-between text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
+              <span>Players</span>
+              <span id="rulePlayersLabel" class="text-yellow-400">4 Players</span>
+            </div>
+            <div class="grid grid-cols-5 gap-1.5">
+              <button type="button" data-pcount="2" class="pcount-btn py-1.5 rounded-lg bg-white/5 border border-white/10 font-bold text-xs">2</button>
+              <button type="button" data-pcount="3" class="pcount-btn py-1.5 rounded-lg bg-white/5 border border-white/10 font-bold text-xs">3</button>
+              <button type="button" data-pcount="4" class="pcount-btn py-1.5 rounded-lg bg-red-600 border border-red-400 font-bold text-xs text-white">4</button>
+              <button type="button" data-pcount="5" class="pcount-btn py-1.5 rounded-lg bg-white/5 border border-white/10 font-bold text-xs">5</button>
+              <button type="button" data-pcount="6" class="pcount-btn py-1.5 rounded-lg bg-white/5 border border-white/10 font-bold text-xs">6</button>
+            </div>
+          </div>
+
+          <!-- Toggles -->
+          <div class="space-y-3 text-xs sm:text-sm">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="font-bold text-white">⚡ Draw Stacking</div>
+                <div class="text-[11px] text-zinc-400">Stack +2 / +4 / +6 / +10</div>
+              </div>
+              <button id="togStack" type="button" class="toggle-pill on" aria-label="Toggle Stacking"></button>
+            </div>
+
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="font-bold text-white">🔄 7-0 Swap &amp; Pass</div>
+                <div class="text-[11px] text-zinc-400">7 swaps hand, 0 rotates all</div>
+              </div>
+              <button id="togSevenZero" type="button" class="toggle-pill on" aria-label="Toggle 7-0 Rule"></button>
+            </div>
+
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="font-bold text-white">💀 Mercy Knockout (25)</div>
+                <div class="text-[11px] text-zinc-400">25+ cards = instant out</div>
+              </div>
+              <button id="togMercy" type="button" class="toggle-pill on" aria-label="Toggle Mercy Rule"></button>
+            </div>
+
+            <div class="flex items-center justify-between pt-1">
+              <div>
+                <div class="font-bold text-white">⏱️ Turn Timer</div>
+                <div class="text-[11px] text-zinc-400">Auto-play if time runs out</div>
+              </div>
+              <div class="flex gap-1">
+                <button type="button" data-timer="15" class="timer-btn px-2.5 py-1 rounded-lg bg-white/10 text-xs font-bold">15s</button>
+                <button type="button" data-timer="20" class="timer-btn px-2.5 py-1 rounded-lg bg-yellow-400 text-black text-xs font-black">20s</button>
+                <button type="button" data-timer="0" class="timer-btn px-2.5 py-1 rounded-lg bg-white/10 text-xs font-bold">Off</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-4 pt-3 border-t border-white/10 text-[11px] text-zinc-400 leading-relaxed">
+          Tip: Host a live <strong>Online Room</strong> using the included server ZIP (free on Render.com or local Wi-Fi) so every friend plays on their own phone!
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== ONLINE ROOM WAITING LOBBY ==================== -->
+  <main id="onlineLobbyScreen" class="hidden flex-1 flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-zinc-950/90 backdrop-blur-xl border border-emerald-400/40 rounded-3xl p-6 shadow-2xl text-center">
+      <div class="inline-block px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-black uppercase tracking-widest mb-2">Live Online Room</div>
+      <div class="text-xs text-zinc-400">Share this 4-Digit Code with friends:</div>
+      <div class="flex items-center justify-center gap-3 my-3">
+        <div id="liveRoomCodeDisplay" class="text-4xl font-black tracking-[0.25em] text-yellow-400 bg-black/60 px-5 py-2.5 rounded-2xl border border-yellow-400/40">0000</div>
+        <button id="btnCopyCode" type="button" class="px-3.5 py-3 rounded-xl bg-white/10 hover:bg-white/20 font-bold text-xs text-white transition">📋 Copy</button>
+      </div>
+      <div id="liveRoomRulesSummary" class="text-[11px] text-zinc-400 mb-4">No Mercy • Stacking ON • 7-0 ON • 20s Timer</div>
+
+      <div id="liveLobbyPlayers" class="space-y-2 mb-5 text-left"></div>
+
+      <div id="hostControls" class="hidden grid grid-cols-2 gap-2.5">
+        <button id="btnAddBot" type="button" class="py-3 rounded-xl bg-white/10 hover:bg-white/20 font-bold text-white text-sm transition">
+          + Add Bot
+        </button>
+        <button id="btnStartLiveRoom" type="button" class="py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 font-black text-black text-sm hover:brightness-110 transition">
+          🔥 Start Match
+        </button>
+      </div>
+      <div id="guestWaitMsg" class="hidden text-xs text-zinc-400 font-semibold py-2">
+        Waiting for Host to start the match...
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== GAME ARENA (UNO! MOBILE TABLE) ==================== -->
+  <main id="gameScreen" class="hidden flex-1 flex flex-col justify-between w-full max-w-6xl mx-auto px-2.5 sm:px-5 py-2 gap-2">
+
+    <!-- OPPONENTS SEAT BAR -->
+    <section id="opponentsBar" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2 w-full relative"></section>
+
+    <!-- CENTER OVAL TABLE -->
+    <section class="flex-1 flex flex-col items-center justify-center py-2 relative min-h-[220px]">
+      <!-- Top Info Pills -->
+      <div class="flex flex-wrap items-center justify-center gap-2 mb-2.5">
+        <div id="roomCodePill" class="hidden px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-xs font-black text-emerald-300">
+          ROOM #0000
+        </div>
+        <div id="directionBadge" class="px-3 py-1 rounded-full bg-black/55 border border-white/15 text-xs font-bold text-zinc-200 flex items-center gap-1.5">
+          <span>↻</span><span>Clockwise</span>
+        </div>
+        <div id="activeColorBadge" class="px-3 py-1 rounded-full bg-black/55 border border-white/15 text-xs font-bold flex items-center gap-1.5">
+          <span id="activeColorDot" class="w-3 h-3 rounded-full bg-red-500 inline-block border border-white/70"></span>
+          <span id="activeColorText">RED</span>
+        </div>
+        <div id="deckCountBadge" class="px-3 py-1 rounded-full bg-black/55 border border-white/15 text-xs font-semibold text-zinc-300">
+          Deck: 140
+        </div>
+      </div>
+
+      <!-- STACK PENALTY ALERT -->
+      <div id="stackBanner" class="hidden mb-2.5 px-4 py-1.5 rounded-full bg-red-600 text-white font-black text-xs sm:text-sm tracking-wider uppercase pulse-danger border border-yellow-300">
+        ⚡ STACK: +<span id="stackAmount">0</span> CARDS (Play +<span id="stackMin">2</span> or higher!)
+      </div>
+
+      <!-- ORBITAL RING + DRAW & DISCARD PILES -->
+      <div id="centerOrbit" class="orbit-ring orbit-red flex items-center justify-center gap-5 sm:gap-9">
+        <!-- Draw Pile -->
+        <div class="flex flex-col items-center gap-1">
+          <button id="drawPileBtn" type="button" class="uno-card uno-back cursor-pointer hover:scale-105 active:scale-95 transition relative" title="Draw Card">
+            <div class="uno-back-oval"></div>
+            <div class="uno-center">
+              <span class="font-black italic text-yellow-300 text-xl sm:text-2xl drop-shadow">UNO!</span>
+              <span id="drawDeckTag" class="text-[8px] font-black uppercase tracking-wider bg-black/80 text-white px-1.5 py-0.5 rounded mt-0.5">NO MERCY</span>
+            </div>
+          </button>
+          <span id="drawBtnHint" class="text-[10px] font-extrabold text-zinc-300 uppercase tracking-wider">Draw</span>
+        </div>
+
+        <!-- Discard Pile -->
+        <div class="flex flex-col items-center gap-1">
+          <div id="discardPileSlot" class="relative rounded-2xl"></div>
+          <span class="text-[10px] font-extrabold text-zinc-300 uppercase tracking-wider">Discard</span>
+        </div>
+      </div>
+
+      <!-- TURN STATUS + COUNTDOWN BAR -->
+      <div class="mt-2.5 flex flex-col items-center gap-1.5 w-full max-w-md">
+        <div id="turnStatusText" class="text-center text-xs sm:text-sm font-bold text-zinc-100 bg-black/50 px-4 py-1.5 rounded-full border border-white/10 max-w-full truncate">
+          Your turn — match color, number, or symbol!
+        </div>
+        <div id="turnTimerWrap" class="hidden w-48 h-1.5 bg-white/15 rounded-full overflow-hidden">
+          <div id="turnTimerBar" class="h-full bg-yellow-400 transition-all duration-200" style="width: 100%"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PLAYER HAND & UNO MOBILE ACTION CONTROLS -->
+    <section class="w-full bg-black/60 backdrop-blur-xl border border-white/15 rounded-2xl p-3 sm:p-4 shadow-2xl relative">
+      <!-- Emote Picker Popover -->
+      <div id="emotePopover" class="hidden absolute -top-14 right-3 z-30 bg-zinc-900/95 border border-white/20 rounded-2xl px-2.5 py-2 shadow-2xl flex items-center gap-1.5 animate-pop">
+        <button type="button" data-emote="😂" class="emote-send text-lg hover:scale-125 transition px-1">😂</button>
+        <button type="button" data-emote="😡" class="emote-send text-lg hover:scale-125 transition px-1">😡</button>
+        <button type="button" data-emote="😱" class="emote-send text-lg hover:scale-125 transition px-1">😱</button>
+        <button type="button" data-emote="🔥" class="emote-send text-lg hover:scale-125 transition px-1">🔥</button>
+        <button type="button" data-emote="💀" class="emote-send text-lg hover:scale-125 transition px-1">💀</button>
+        <button type="button" data-emote="Nice!" class="emote-send text-xs font-black bg-white/10 hover:bg-white/20 px-2 py-1 rounded-lg">Nice!</button>
+        <button type="button" data-emote="No Mercy!" class="emote-send text-xs font-black bg-red-600/80 hover:bg-red-500 px-2 py-1 rounded-lg">No Mercy!</button>
+      </div>
+
+      <!-- My Emote Bubble -->
+      <div id="myEmoteBubble" class="hidden absolute -top-11 left-4 z-30 px-3 py-1 rounded-full bg-white text-black font-black text-xs shadow-xl"></div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <div id="currentPlayerAvatar" class="w-9 h-9 rounded-full bg-gradient-to-br from-yellow-400 to-red-600 flex items-center justify-center font-black text-black text-sm shrink-0 border-2 border-white">Y</div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span id="humanPlayerName" class="font-extrabold text-sm sm:text-base text-white truncate">You</span>
+              <span id="humanTeamBadge" class="hidden px-1.5 py-0.5 rounded text-[10px] font-black bg-sky-500/25 text-sky-300 border border-sky-400/40">TEAM 1</span>
+              <span id="humanCardCount" class="px-2 py-0.5 rounded-full text-xs font-extrabold bg-white/15 text-white">7 / 25</span>
+            </div>
+            <div id="mercyBarWrap" class="w-28 sm:w-40 h-1.5 bg-white/10 rounded-full overflow-hidden mt-1">
+              <div id="mercyBar" class="h-full bg-emerald-400 transition-all duration-300" style="width: 28%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <button id="btnTakeStack" type="button" class="hidden px-3 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white font-black text-xs sm:text-sm shadow-lg transition">
+            Take +<span id="btnTakeStackNum">0</span>
+          </button>
+          <button id="btnUnoCall" type="button" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-yellow-400 to-amber-500 hover:brightness-110 text-black font-black text-xs sm:text-sm shadow-lg transition disabled:opacity-35 disabled:cursor-not-allowed" disabled>
+            📢 UNO!
+          </button>
+          <button id="btnEmoteToggle" type="button" class="px-2.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs transition" title="Quick Chat & Emotes">
+            💬
+          </button>
+          <button id="btnSortHand" type="button" class="px-2.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs transition" title="Sort Hand">
+            ⇅
+          </button>
+        </div>
+      </div>
+
+      <!-- Hand cards container -->
+      <div id="playerHand" class="hand-scroll flex items-end gap-1.5 sm:gap-2 overflow-x-auto pt-5 pb-1.5 px-1 min-h-[136px] sm:min-h-[156px]"></div>
+    </section>
+  </main>
+
+  <!-- COLOR PICKER MODAL -->
+  <div id="colorModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-zinc-900 border border-white/20 rounded-3xl p-6 w-full max-w-sm text-center shadow-2xl animate-pop">
+      <h2 id="colorModalTitle" class="text-xl font-black text-white mb-1">Choose Color</h2>
+      <p id="colorModalSub" class="text-xs text-zinc-400 mb-5">Pick the color that resumes play</p>
+      <div class="grid grid-cols-2 gap-3">
+        <button type="button" data-color="red" class="color-choice py-5 rounded-2xl bg-gradient-to-br from-red-500 to-red-700 hover:brightness-110 font-black text-white text-base shadow-lg border-2 border-white/30">RED</button>
+        <button type="button" data-color="blue" class="color-choice py-5 rounded-2xl bg-gradient-to-br from-blue-500 to-blue-700 hover:brightness-110 font-black text-white text-base shadow-lg border-2 border-white/30">BLUE</button>
+        <button type="button" data-color="green" class="color-choice py-5 rounded-2xl bg-gradient-to-br from-green-500 to-green-700 hover:brightness-110 font-black text-white text-base shadow-lg border-2 border-white/30">GREEN</button>
+        <button type="button" data-color="yellow" class="color-choice py-5 rounded-2xl bg-gradient-to-br from-yellow-400 to-amber-500 hover:brightness-110 font-black text-black text-base shadow-lg border-2 border-white/30">YELLOW</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7-SWAP PLAYER PICKER MODAL -->
+  <div id="swapModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-zinc-900 border border-white/20 rounded-3xl p-6 w-full max-w-sm text-center shadow-2xl animate-pop">
+      <h2 class="text-xl font-black text-yellow-400 mb-1">🔄 7's Swap!</h2>
+      <p class="text-xs text-zinc-400 mb-4">Choose a player to swap your entire hand with:</p>
+      <div id="swapTargets" class="flex flex-col gap-2.5"></div>
+    </div>
+  </div>
+
+  <!-- PASS & PLAY PRIVACY SCREEN -->
+  <div id="passOverlay" class="hidden fixed inset-0 z-40 bg-zinc-950/95 backdrop-blur-xl flex items-center justify-center p-6">
+    <div class="text-center max-w-sm animate-pop">
+      <div class="w-16 h-16 rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-3xl mx-auto mb-4">📱</div>
+      <div class="text-xs font-bold uppercase tracking-widest text-zinc-400 mb-1">Pass Device To</div>
+      <h2 id="passNextName" class="text-3xl font-black text-yellow-400 mb-2">Player 2</h2>
+      <p id="passNotice" class="text-xs text-zinc-300 mb-6">Make sure other players aren't peeking!</p>
+      <button id="btnRevealHand" type="button" class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-red-600 to-amber-500 font-black text-white text-base shadow-xl hover:brightness-110 transition">
+        Reveal My Cards
+      </button>
+    </div>
+  </div>
+
+  <!-- SERVER SETUP INFO MODAL (When Online Room clicked without live server) -->
+  <div id="hostInfoModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-zinc-900 border border-emerald-400/40 rounded-3xl p-6 w-full max-w-md shadow-2xl animate-pop">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-lg font-black text-emerald-400">🌐 Live Multi-Phone Server</h2>
+        <button id="btnCloseHostInfo" type="button" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold">✕</button>
+      </div>
+      <p class="text-xs sm:text-sm text-zinc-300 leading-relaxed mb-3">
+        Alag-alag phones par live 4-digit Room Code chalane ke liye included <strong>uno_no_mercy_multiplayer.zip</strong> server ko deploy karna hoga (Render.com par 100% free, ya apne Wi-Fi par <code>npm start</code>).
+      </p>
+      <ol class="text-xs text-zinc-300 space-y-1.5 list-decimal pl-4 mb-4">
+        <li>Download <strong>uno_no_mercy_multiplayer.zip</strong> aur files GitHub par upload karo.</li>
+        <li><strong>render.com</strong> par free Node Web Service banao (<code>npm install</code> &amp; <code>npm start</code>).</li>
+        <li>Live URL doston ko WhatsApp karo — sab apne phone se 4-digit Room Code daal kar join kar lenge!</li>
+      </ol>
+      <button id="btnPlayLocalInstead" type="button" class="w-full py-3 rounded-xl bg-gradient-to-r from-red-600 to-amber-500 font-black text-white text-sm hover:brightness-110 transition">
+        Play Quick Match vs Smart Bots Right Now
+      </button>
+    </div>
+  </div>
+
+  <!-- GAME OVER MODAL -->
+  <div id="winModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="bg-zinc-900 border-2 border-yellow-400/50 rounded-3xl p-6 sm:p-7 w-full max-w-md text-center shadow-2xl animate-pop">
+      <div class="text-5xl mb-2">🏆</div>
+      <h2 id="winTitle" class="text-2xl sm:text-3xl font-black text-yellow-400 mb-1">You Won!</h2>
+      <p id="winReason" class="text-xs sm:text-sm text-zinc-300 mb-4">Total domination!</p>
+      <div id="winStandings" class="bg-black/45 rounded-2xl p-3.5 mb-5 text-left space-y-2 border border-white/10"></div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button id="btnPlayAgain" type="button" class="py-3 rounded-xl bg-gradient-to-r from-red-600 to-amber-500 font-black text-white text-sm hover:brightness-110 transition">
+          Rematch
+        </button>
+        <button id="btnBackHome" type="button" class="py-3 rounded-xl bg-white/10 hover:bg-white/20 font-bold text-white text-sm transition">
+          Main Lobby
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RULES MODAL -->
+  <div id="rulesModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-zinc-900 border border-white/15 rounded-3xl p-5 sm:p-6 w-full max-w-lg max-h-[85vh] overflow-y-auto shadow-2xl animate-pop">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-lg sm:text-xl font-black text-yellow-400">UNO!™ No Mercy Rules</h2>
+        <button id="btnCloseRules" type="button" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold">✕</button>
+      </div>
+      <div class="space-y-3 text-xs sm:text-sm text-zinc-300 leading-relaxed">
+        <div class="p-3 rounded-xl bg-red-500/15 border border-red-500/30">
+          <strong class="text-red-300">💀 Mercy Rule (25+ Cards):</strong> 25 ya zyada cards hote hi player OUT! Last standing ya 0 cards wala jeet jata hai.
+        </div>
+        <div class="p-3 rounded-xl bg-blue-500/15 border border-blue-500/30">
+          <strong class="text-sky-300">🤝 2v2 Partner Mode:</strong> Tum aur tumhare samne wala player ek team ho — dono mein se koi bhi 0 cards par pahuncha toh poori team jeet jati hai!
+        </div>
+        <ul class="space-y-1.5 list-disc pl-4">
+          <li><strong class="text-white">⚡ Stacking:</strong> +2, +4, +6, +10 par barabar ya bada Draw card stack karo.</li>
+          <li><strong class="text-white">🔄 7-0 Rule:</strong> 7 se kisi ek player se hand swap, 0 se sabke hands rotate.</li>
+          <li><strong class="text-white">Discard All / Skip Everyone:</strong> Ek color ke sab cards phenko ya sabko skip karke phir chalo.</li>
+          <li><strong class="text-white">🎰 Wild Color Roulette:</strong> Agla player color chunta hai aur us color ka card milne tak draw karta hai.</li>
+          <li><strong class="text-white">⏱️ Turn Timer:</strong> Time khatam hone par auto-draw ho jata hai (UNO!™ Mobile style).</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // ================== AUDIO ENGINE ==================
+      let audioCtx = null;
+      let soundEnabled = true;
+      function ensureAudio() {
+        if (!soundEnabled) return null;
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        return audioCtx;
+      }
+      function playTone(freq, dur = 0.11, type = 'sine', vol = 0.14, slide = null) {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, ctx.currentTime);
+        if (slide) osc.frequency.exponentialRampToValueAtTime(slide, ctx.currentTime + dur);
+        gain.gain.setValueAtTime(vol, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + dur);
+      }
+      const SFX = {
+        play: () => playTone(440, 0.08, 'triangle', 0.14, 660),
+        draw: () => playTone(260, 0.07, 'sine', 0.1, 180),
+        brutal: () => { playTone(130, 0.24, 'sawtooth', 0.18, 52); setTimeout(() => playTone(92, 0.26, 'square', 0.14, 42), 70); },
+        swap: () => { playTone(350, 0.12, 'triangle', 0.14, 590); setTimeout(() => playTone(590, 0.12, 'triangle', 0.14, 350), 95); },
+        uno: () => { playTone(587, 0.12, 'triangle', 0.18); setTimeout(() => playTone(880, 0.24, 'triangle', 0.2), 110); },
+        knockout: () => { playTone(180, 0.34, 'sawtooth', 0.2, 40); setTimeout(() => playTone(105, 0.38, 'square', 0.16, 36), 120); },
+        win: () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => playTone(f, 0.22, 'triangle', 0.18), i * 110)),
+        emote: () => playTone(620, 0.09, 'sine', 0.1, 820)
+      };
+
+      // ================== CONSTANTS ==================
+      const COLORS = ['red', 'blue', 'green', 'yellow'];
+      const COLOR_LABELS = { red: 'RED', blue: 'BLUE', green: 'GREEN', yellow: 'YELLOW' };
+      const COLOR_HEX = { red: '#ef4444', blue: '#3b82f6', green: '#22c55e', yellow: '#facc15' };
+      const BOT_NAMES = ['Rohan', 'Priya', 'Kabir', 'Ananya', 'Vikram'];
+      const BOT_EMOTES = ['😂', '🔥', '😱', '😡', 'Nice!', 'No Mercy!'];
+      const $ = (id) => document.getElementById(id);
+
+      // ================== ONLINE SOCKET DETECTION ==================
+      const hasLiveServer = typeof window.io === 'function';
+      let socket = null;
+      let isOnlineMatch = false;
+      let onlineRoomState = null;
+
+      if (hasLiveServer) {
+        $('serverStatusPill').textContent = '🟢 Live Multiplayer Online';
+        $('serverStatusPill').className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 truncate';
+        $('onlineBadge').textContent = 'LIVE SERVER';
+      } else {
+        $('serverStatusPill').textContent = '⚡ Playable Arena (Host ZIP for Multi-Phone)';
+        $('onlineBadge').textContent = 'NEEDS HOST ZIP';
+      }
+
+      // ================== HOUSE RULES CONFIG ==================
+      const config = {
+        deckMode: 'nomercy', // 'nomercy' | 'classic'
+        playerCount: 4,
+        stacking: true,
+        sevenZero: true,
+        mercyLimit: 25,
+        turnTimer: 20
+      };
+
+      function refreshConfigUI() {
+        document.body.className = `arena-bg ${config.deckMode === 'nomercy' ? 'nomercy-theme' : ''} min-h-screen flex flex-col`;
+        $('deckNoMercy').className = config.deckMode === 'nomercy'
+          ? 'py-2 px-3 rounded-xl bg-red-600 border border-red-400 text-white font-extrabold text-xs'
+          : 'py-2 px-3 rounded-xl bg-white/5 border border-white/10 text-zinc-300 font-extrabold text-xs';
+        $('deckClassic').className = config.deckMode === 'classic'
+          ? 'py-2 px-3 rounded-xl bg-blue-600 border border-blue-400 text-white font-extrabold text-xs'
+          : 'py-2 px-3 rounded-xl bg-white/5 border border-white/10 text-zinc-300 font-extrabold text-xs';
+        $('rulePlayersLabel').textContent = `${config.playerCount} Players`;
+        document.querySelectorAll('.pcount-btn').forEach(b => {
+          const n = Number(b.dataset.pcount);
+          b.className = n === config.playerCount
+            ? 'pcount-btn py-1.5 rounded-lg bg-red-600 border border-red-400 font-bold text-xs text-white'
+            : 'pcount-btn py-1.5 rounded-lg bg-white/5 border border-white/10 font-bold text-xs text-zinc-300';
+        });
+        $('togStack').className = `toggle-pill ${config.stacking ? 'on' : 'off'}`;
+        $('togSevenZero').className = `toggle-pill ${config.sevenZero ? 'on' : 'off'}`;
+        $('togMercy').className = `toggle-pill ${config.mercyLimit > 0 ? 'on' : 'off'}`;
+        document.querySelectorAll('.timer-btn').forEach(b => {
+          const t = Number(b.dataset.timer);
+          b.className = t === config.turnTimer
+            ? 'timer-btn px-2.5 py-1 rounded-lg bg-yellow-400 text-black text-xs font-black'
+            : 'timer-btn px-2.5 py-1 rounded-lg bg-white/10 text-zinc-200 text-xs font-bold';
+        });
+      }
+
+      $('deckNoMercy').addEventListener('click', () => { config.deckMode = 'nomercy'; refreshConfigUI(); });
+      $('deckClassic').addEventListener('click', () => { config.deckMode = 'classic'; refreshConfigUI(); });
+      document.querySelectorAll('.pcount-btn').forEach(b => b.addEventListener('click', () => { config.playerCount = Number(b.dataset.pcount); refreshConfigUI(); }));
+      $('togStack').addEventListener('click', () => { config.stacking = !config.stacking; refreshConfigUI(); });
+      $('togSevenZero').addEventListener('click', () => { config.sevenZero = !config.sevenZero; refreshConfigUI(); });
+      $('togMercy').addEventListener('click', () => { config.mercyLimit = config.mercyLimit > 0 ? 0 : 25; refreshConfigUI(); });
+      document.querySelectorAll('.timer-btn').forEach(b => b.addEventListener('click', () => { config.turnTimer = Number(b.dataset.timer); refreshConfigUI(); }));
+
+      // ================== BANNER & EMOTES ==================
+      let bannerTimer = null;
+      function showBanner(text, variant = 'default') {
+        const wrap = $('eventBanner');
+        const inner = $('eventBannerInner');
+        const styles = {
+          default: 'bg-zinc-900/95 text-white border-white/30',
+          danger: 'bg-gradient-to-r from-red-700 to-red-600 text-yellow-200 border-yellow-300',
+          gold: 'bg-gradient-to-r from-amber-500 to-yellow-400 text-black border-white',
+          purple: 'bg-gradient-to-r from-fuchsia-700 to-purple-700 text-white border-fuchsia-300'
+        };
+        inner.className = `px-5 py-2.5 rounded-2xl font-black text-xs sm:text-sm tracking-wide uppercase shadow-2xl border-2 text-center whitespace-nowrap ${styles[variant] || styles.default}`;
+        inner.textContent = text;
+        wrap.classList.remove('hidden', 'banner-anim');
+        void wrap.offsetWidth;
+        wrap.classList.add('banner-anim');
+        if (bannerTimer) clearTimeout(bannerTimer);
+        bannerTimer = setTimeout(() => wrap.classList.add('hidden'), 2150);
+      }
+
+      const activeEmotes = {};
+      function triggerEmoteBubble(seatIdx, text) {
+        SFX.emote();
+        activeEmotes[seatIdx] = { text, expires: Date.now() + 2300 };
+        const viewerSeat = isOnlineMatch && onlineRoomState ? onlineRoomState.mySeat : getLocalViewerIndex();
+        if (seatIdx === viewerSeat) {
+          const el = $('myEmoteBubble');
+          el.textContent = text;
+          el.classList.remove('hidden', 'emote-bubble');
+          void el.offsetWidth;
+          el.classList.add('emote-bubble');
+          setTimeout(() => el.classList.add('hidden'), 2300);
+        } else {
+          const seatEl = document.querySelector(`[data-seat-emote="${seatIdx}"]`);
+          if (seatEl) {
+            seatEl.textContent = text;
+            seatEl.classList.remove('hidden', 'emote-bubble');
+            void seatEl.offsetWidth;
+            seatEl.classList.add('emote-bubble');
+            setTimeout(() => seatEl.classList.add('hidden'), 2300);
+          }
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+      }
+
+      // ================== TURN TIMER BAR LOOP ==================
+      let timerInterval = null;
+      function startTimerBarLoop(deadlineMs, totalSec) {
+        if (timerInterval) clearInterval(timerInterval);
+        if (!deadlineMs || !totalSec) {
+          $('turnTimerWrap').classList.add('hidden');
+          return;
+        }
+        $('turnTimerWrap').classList.remove('hidden');
+        const update = () => {
+          const left = Math.max(0, deadlineMs - Date.now());
+          const pct = Math.min(100, (left / (totalSec * 1000)) * 100);
+          const bar = $('turnTimerBar');
+          bar.style.width = `${pct}%`;
+          bar.className = `h-full transition-all duration-150 ${pct < 28 ? 'bg-red-500' : pct < 55 ? 'bg-amber-400' : 'bg-emerald-400'}`;
+          if (left <= 0 && timerInterval) {
+            clearInterval(timerInterval);
+            timerInterval = null;
+          }
+        };
+        update();
+        timerInterval = setInterval(update, 150);
+      }
+
+      // ================== LOCAL GAME ENGINE (Quick Play / 2v2 / Pass & Play) ==================
+      let cardUid = 1;
+      function shuffle(arr) {
+        const a = arr.slice();
+        for (let i = a.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+      }
+
+      function createDeck(deckMode) {
+        const deck = [];
+        const add = (color, type, value, drawValue = 0) => deck.push({ id: cardUid++, color, type, value, drawValue });
+        if (deckMode === 'classic') {
+          for (const color of COLORS) {
+            add(color, 'number', '0', 0);
+            for (let n = 1; n <= 9; n++) {
+              add(color, 'number', String(n), 0);
+              add(color, 'number', String(n), 0);
+            }
+            for (let i = 0; i < 2; i++) add(color, 'draw2', '+2', 2);
+            for (let i = 0; i < 2; i++) add(color, 'skip', '⊘', 0);
+            for (let i = 0; i < 2; i++) add(color, 'reverse', '⇄', 0);
+          }
+          for (let i = 0; i < 4; i++) add('wild', 'wild', 'W', 0);
+          for (let i = 0; i < 4; i++) add('wild', 'wild4', '+4', 4);
+          return shuffle(deck);
+        }
+        for (const color of COLORS) {
+          for (let n = 0; n <= 9; n++) {
+            add(color, 'number', String(n), 0);
+            add(color, 'number', String(n), 0);
+          }
+          for (let i = 0; i < 3; i++) add(color, 'draw2', '+2', 2);
+          for (let i = 0; i < 2; i++) add(color, 'draw4', '+4', 4);
+          for (let i = 0; i < 3; i++) add(color, 'skip', '⊘', 0);
+          for (let i = 0; i < 2; i++) add(color, 'skipAll', '⊘⊘', 0);
+          for (let i = 0; i < 3; i++) add(color, 'reverse', '⇄', 0);
+          for (let i = 0; i < 3; i++) add(color, 'discardAll', 'ALL', 0);
+        }
+        for (let i = 0; i < 8; i++) add('wild', 'wildRev4', '⇄+4', 4);
+        for (let i = 0; i < 4; i++) add('wild', 'wild6', '+6', 6);
+        for (let i = 0; i < 4; i++) add('wild', 'wild10', '+10', 10);
+        for (let i = 0; i < 8; i++) add('wild', 'wildRoulette', 'ROULETTE', 0);
+        return shuffle(deck);
+      }
+
+      const local = {
+        mode: 'quick', // 'quick' | '2v2' | 'pass'
+        rules: null,
+        players: [],
+        drawPile: [],
+        discardPile: [],
+        asidePile: [],
+        currentIdx: 0,
+        direction: 1,
+        activeColor: 'red',
+        pendingDraw: 0,
+        lastDrawValue: 0,
+        gameOver: false,
+        busy: false,
+        timers: [],
+        turnDeadline: null,
+        turnTimeoutId: null,
+        pendingColorCb: null
+      };
+
+      function clearLocalTimers() {
+        local.timers.forEach(clearTimeout);
+        local.timers = [];
+        if (local.turnTimeoutId) { clearTimeout(local.turnTimeoutId); local.turnTimeoutId = null; }
+        if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+      }
+      function sched(fn, ms) {
+        const id = setTimeout(() => { local.timers = local.timers.filter(t => t !== id); fn(); }, ms);
+        local.timers.push(id);
+        return id;
+      }
+      function localActive() { return local.players.filter(p => !p.eliminated); }
+      function localNextIdx(from, steps = 1) {
+        const n = local.players.length;
+        let idx = from, moved = 0, guard = 0;
+        while (moved < steps && guard < n * 4) {
+          idx = (idx + local.direction + n) % n;
+          if (!local.players[idx].eliminated) moved++;
+          guard++;
+        }
+        return idx;
+      }
+      function localTop() { return local.discardPile[local.discardPile.length - 1]; }
+      function localDrawOne() {
+        if (local.drawPile.length === 0) {
+          const top = local.discardPile.pop();
+          const recycled = [...local.discardPile, ...local.asidePile];
+          local.discardPile = top ? [top] : [];
+          local.asidePile = [];
+          if (recycled.length === 0) return null;
+          local.drawPile = shuffle(recycled);
+          showBanner('Deck Reshuffled!', 'default');
+        }
+        return local.drawPile.pop() || null;
+      }
+      function localCanPlay(card) {
+        if (local.gameOver) return false;
+        if (local.pendingDraw > 0) {
+          if (!local.rules.stacking) return false;
+          return card.drawValue > 0 && card.drawValue >= local.lastDrawValue;
+        }
+        if (card.color === 'wild') return true;
+        if (card.color === local.activeColor) return true;
+        const top = localTop();
+        if (!top) return true;
+        if (card.type === 'number' && top.type === 'number' && card.value === top.value) return true;
+        if (card.type !== 'number' && card.type === top.type) return true;
+        return false;
+      }
+      function getLocalViewerIndex() {
+        return local.mode === 'pass' ? local.currentIdx : 0;
+      }
+
+      function startLocalMatch(mode) {
+        ensureAudio();
+        isOnlineMatch = false;
+        clearLocalTimers();
+        local.mode = mode;
+        local.rules = {
+          deckMode: config.deckMode,
+          teamMode: mode === '2v2' ? '2v2' : 'ffa',
+          stacking: config.stacking,
+          sevenZero: config.sevenZero,
+          mercyLimit: config.mercyLimit,
+          turnTimer: mode === 'pass' ? 0 : config.turnTimer
+        };
+        const totalP = mode === '2v2' ? 4 : config.playerCount;
+        local.gameOver = false;
+        local.busy = false;
+        local.direction = 1;
+        local.pendingDraw = 0;
+        local.lastDrawValue = 0;
+        local.asidePile = [];
+        local.discardPile = [];
+        local.drawPile = createDeck(local.rules.deckMode);
+
+        const myName = ($('playerNameInput').value || 'You').trim().slice(0, 16) || 'You';
+        local.players = [];
+        for (let i = 0; i < totalP; i++) {
+          let name = myName;
+          let isAI = false;
+          if (i > 0) {
+            if (mode === 'pass') {
+              name = `Player ${i + 1}`;
+              isAI = false;
+            } else {
+              name = mode === '2v2' && i === 2 ? `${BOT_NAMES[1]} (Partner)` : BOT_NAMES[(i - 1) % BOT_NAMES.length];
+              isAI = true;
+            }
+          }
+          const hand = [];
+          for (let c = 0; c < 7; c++) hand.push(localDrawOne());
+          local.players.push({ id: i, seat: i, name, isAI, team: (i % 2) + 1, hand, eliminated: false, saidUno: false });
+        }
+
+        let first = localDrawOne();
+        let guard = 0;
+        while (first && first.type !== 'number' && guard < 100) {
+          local.drawPile.unshift(first);
+          first = localDrawOne();
+          guard++;
+        }
+        local.discardPile.push(first);
+        local.activeColor = first.color;
+        local.currentIdx = 0;
+
+        $('homeScreen').classList.add('hidden');
+        $('onlineLobbyScreen').classList.add('hidden');
+        $('gameScreen').classList.remove('hidden');
+        $('btnHome').classList.remove('hidden');
+        $('winModal').classList.add('hidden');
+        $('passOverlay').classList.add('hidden');
+        $('roomCodePill').classList.add('hidden');
+
+        beginLocalTurn();
+        showBanner(mode === '2v2' ? '2v2 Partner Match Started!' : 'Match Started — Show No Mercy!', 'gold');
+      }
+
+      function beginLocalTurn() {
+        if (local.gameOver) return;
+        if (local.turnTimeoutId) { clearTimeout(local.turnTimeoutId); local.turnTimeoutId = null; }
+        const cur = local.players[local.currentIdx];
+        if (!cur || cur.eliminated) return;
+
+        if (cur.isAI) {
+          local.busy = true;
+          local.turnDeadline = null;
+          startTimerBarLoop(null, 0);
+          renderLocalArena();
+          sched(() => runLocalAI(), 820);
+        } else {
+          local.busy = false;
+          if (local.rules.turnTimer > 0) {
+            local.turnDeadline = Date.now() + local.rules.turnTimer * 1000;
+            startTimerBarLoop(local.turnDeadline, local.rules.turnTimer);
+            local.turnTimeoutId = setTimeout(() => {
+              if (local.gameOver || local.currentIdx !== cur.seat) return;
+              showBanner(`⏱️ Time's Up! Auto-drawing...`, 'default');
+              if (local.pendingDraw > 0) localTakeStack(cur.seat);
+              else localDrawAction(cur.seat);
+            }, local.rules.turnTimer * 1000);
+          } else {
+            local.turnDeadline = null;
+            startTimerBarLoop(null, 0);
+          }
+          renderLocalArena();
+          if (local.mode === 'pass') {
+            $('passNextName').textContent = cur.name;
+            $('passNotice').textContent = local.pendingDraw > 0 ? `⚠️ +${local.pendingDraw} draw stack incoming!` : `Make sure other players aren't peeking!`;
+            $('passOverlay').classList.remove('hidden');
+          }
+        }
+      }
+
+      function localAdvance(steps = 1) {
+        if (local.gameOver) return;
+        const alive = localActive();
+        if (alive.length <= 1) {
+          if (alive[0]) localEndGame(alive[0], 'Last player standing!');
+          return;
+        }
+        local.currentIdx = localNextIdx(local.currentIdx, steps);
+        beginLocalTurn();
+      }
+
+      function localCheckMercy(player) {
+        const limit = local.rules.mercyLimit;
+        if (limit > 0 && !player.eliminated && player.hand.length >= limit) {
+          player.eliminated = true;
+          local.asidePile.push(...player.hand);
+          player.hand = [];
+          SFX.knockout();
+          showBanner(`💀 ${player.name} HIT ${limit}+ CARDS — KNOCKED OUT!`, 'danger');
+          const alive = localActive();
+          if (local.rules.teamMode === '2v2') {
+            const teams = new Set(alive.map(p => p.team));
+            if (teams.size === 1 && alive[0]) {
+              localEndGame(alive[0], `Team ${alive[0].team} wins — opposing team knocked out!`);
+              return true;
+            }
+          } else if (alive.length === 1) {
+            localEndGame(alive[0], 'All other players were knocked out by the Mercy Rule!');
+            return true;
+          }
+          return true;
+        }
+        return false;
+      }
+
+      function localEndGame(winner, reason) {
+        local.gameOver = true;
+        local.busy = false;
+        clearLocalTimers();
+        SFX.win();
+        try { if (typeof confetti === 'function') confetti({ particleCount: 110, spread: 80, origin: { y: 0.6 } }); } catch (_) {}
+        const title = local.rules.teamMode === '2v2' ? `Team ${winner.team} Wins!` : `${winner.name} Wins!`;
+        const standings = local.players.map(p => ({
+          name: p.name,
+          team: p.team,
+          eliminated: p.eliminated,
+          cardCount: p.hand.length,
+          isWinner: local.rules.teamMode === '2v2' ? p.team === winner.team : p.id === winner.id
+        }));
+        showWinModal(title, reason, standings, local.rules.teamMode === '2v2');
+        renderLocalArena();
+      }
+
+      function localPlayCard(seatIdx, cardId) {
+        if (local.gameOver) return;
+        const player = local.players[seatIdx];
+        const pos = player.hand.findIndex(c => c.id === cardId);
+        if (pos === -1) return;
+        const card = player.hand[pos];
+        if (!localCanPlay(card)) return;
+
+        if (local.turnTimeoutId) { clearTimeout(local.turnTimeoutId); local.turnTimeoutId = null; }
+        local.busy = true;
+        player.hand.splice(pos, 1);
+        local.discardPile.push(card);
+
+        let extraDisc = 0;
+        if (card.type === 'discardAll') {
+          const same = player.hand.filter(c => c.color === card.color);
+          extraDisc = same.length;
+          if (extraDisc > 0) {
+            player.hand = player.hand.filter(c => c.color !== card.color);
+            const top = local.discardPile.pop();
+            local.discardPile.push(...same, top);
+          }
+        }
+        if (card.color !== 'wild') local.activeColor = card.color;
+
+        if (card.drawValue >= 4 || card.type === 'wildRoulette') SFX.brutal();
+        else if (card.value === '7' || card.value === '0') SFX.swap();
+        else SFX.play();
+
+        if (player.hand.length === 0) {
+          localEndGame(player, `${player.name} emptied their hand!`);
+          return;
+        }
+
+        if (player.hand.length === 1) {
+          if (player.isAI || player.saidUno) {
+            player.saidUno = true;
+            SFX.uno();
+            showBanner(`📢 ${player.name} yelled UNO!`, 'gold');
+          } else {
+            showBanner(`Forgot UNO! ${player.name} draws +2!`, 'danger');
+            for (let k = 0; k < 2; k++) { const c = localDrawOne(); if (c) player.hand.push(c); }
+          }
+        } else {
+          player.saidUno = false;
+        }
+
+        // Occasional bot emote reaction on big plays
+        if (card.drawValue >= 4 && Math.random() < 0.65) {
+          const nextSeat = localNextIdx(seatIdx, 1);
+          if (local.players[nextSeat].isAI) {
+            sched(() => triggerEmoteBubble(nextSeat, Math.random() < 0.5 ? '😱' : '😡'), 300);
+          }
+        }
+
+        if (card.type === 'discardAll') {
+          showBanner(`${player.name} Discarded All ${COLOR_LABELS[card.color]} (${extraDisc + 1})!`, 'gold');
+          renderLocalArena();
+          sched(() => localAdvance(1), 500);
+          return;
+        }
+        if (card.type === 'skip') {
+          const sk = local.players[localNextIdx(seatIdx, 1)];
+          showBanner(`${sk.name} Skipped!`, 'default');
+          renderLocalArena();
+          sched(() => localAdvance(2), 450);
+          return;
+        }
+        if (card.type === 'skipAll') {
+          showBanner(`${player.name} Skipped EVERYONE — Play Again!`, 'gold');
+          renderLocalArena();
+          sched(() => beginLocalTurn(), 450);
+          return;
+        }
+        if (card.type === 'reverse') {
+          local.direction *= -1;
+          if (localActive().length === 2) {
+            showBanner(`Reverse! ${player.name} Plays Again!`, 'default');
+            renderLocalArena();
+            sched(() => beginLocalTurn(), 450);
+          } else {
+            showBanner('Direction Reversed!', 'default');
+            renderLocalArena();
+            sched(() => localAdvance(1), 450);
+          }
+          return;
+        }
+        if (card.type === 'draw2' || card.type === 'draw4') {
+          local.pendingDraw += card.drawValue;
+          local.lastDrawValue = card.drawValue;
+          showBanner(`⚡ STACK: +${local.pendingDraw} CARDS!`, 'danger');
+          renderLocalArena();
+          sched(() => localAdvance(1), 520);
+          return;
+        }
+        if (local.rules.sevenZero && card.type === 'number' && card.value === '0') {
+          const alive = localActive();
+          if (alive.length >= 2) {
+            const seats = [];
+            let ptr = seatIdx;
+            for (let i = 0; i < alive.length; i++) { seats.push(ptr); ptr = localNextIdx(ptr, 1); }
+            const hands = seats.map(s => local.players[s].hand);
+            for (let i = 0; i < seats.length; i++) {
+              const t = seats[(i + 1) % seats.length];
+              local.players[t].hand = hands[i];
+              local.players[t].saidUno = local.players[t].hand.length === 1;
+            }
+            showBanner(`🌀 0's PASS! Everyone Passed Hands!`, 'purple');
+          }
+          renderLocalArena();
+          sched(() => localAdvance(1), 620);
+          return;
+        }
+        if (local.rules.sevenZero && card.type === 'number' && card.value === '7') {
+          const others = localActive().filter(p => p.seat !== seatIdx);
+          if (others.length === 1) {
+            localSwap(seatIdx, others[0].seat);
+            renderLocalArena();
+            sched(() => localAdvance(1), 600);
+            return;
+          }
+          if (player.isAI) {
+            const target = others.slice().sort((a, b) => a.hand.length - b.hand.length)[0];
+            localSwap(seatIdx, target.seat);
+            renderLocalArena();
+            sched(() => localAdvance(1), 600);
+            return;
+          }
+          openSwapModal(others, (chosenSeat) => {
+            localSwap(seatIdx, chosenSeat);
+            renderLocalArena();
+            sched(() => localAdvance(1), 600);
+          });
+          return;
+        }
+
+        // Wilds
+        if (['wild', 'wild4', 'wild6', 'wild10', 'wildRev4'].includes(card.type)) {
+          if (card.drawValue > 0) {
+            local.pendingDraw += card.drawValue;
+            local.lastDrawValue = card.drawValue;
+          }
+          const finishWild = (color) => {
+            local.activeColor = color;
+            if (card.type === 'wildRev4') {
+              local.direction *= -1;
+              if (localActive().length === 2) {
+                showBanner(`🔄 WILD REV +4 Bounces Back (+${local.pendingDraw}) — ${COLOR_LABELS[color]}!`, 'danger');
+                renderLocalArena();
+                sched(() => beginLocalTurn(), 520);
+                return;
+              }
+              showBanner(`🔄 WILD REV +4! Stack: +${local.pendingDraw} (${COLOR_LABELS[color]})`, 'danger');
+            } else if (card.drawValue > 0) {
+              showBanner(`🔥 WILD +${card.drawValue}! Stack: +${local.pendingDraw} (${COLOR_LABELS[color]})`, 'danger');
+            } else {
+              showBanner(`🎨 Color changed to ${COLOR_LABELS[color]}!`, 'default');
+            }
+            renderLocalArena();
+            sched(() => localAdvance(1), 520);
+          };
+          if (player.isAI) finishWild(pickBestColor(player));
+          else openColorModal('Choose Active Color', card.drawValue > 0 ? `Stack is +${local.pendingDraw}! Pick a color:` : 'Pick the next color:', finishWild);
+          return;
+        }
+
+        if (card.type === 'wildRoulette') {
+          const victimSeat = localNextIdx(seatIdx, 1);
+          const victim = local.players[victimSeat];
+          showBanner(`🎰 COLOR ROULETTE ON ${victim.name}!`, 'purple');
+          renderLocalArena();
+          const runRoulette = (color) => {
+            local.activeColor = color;
+            const drawn = [];
+            let found = false, guard = 0;
+            while (!found && guard < 60) {
+              const c = localDrawOne();
+              if (!c) break;
+              drawn.push(c);
+              if (c.color === color) found = true;
+              guard++;
+            }
+            victim.hand.push(...drawn);
+            victim.saidUno = false;
+            SFX.brutal();
+            showBanner(`🎰 ${victim.name} picked ${COLOR_LABELS[color]} & drew ${drawn.length} cards!`, 'danger');
+            const elim = localCheckMercy(victim);
+            if (local.gameOver) return;
+            renderLocalArena();
+            sched(() => localAdvance(elim ? 1 : 2), 850);
+          };
+          if (victim.isAI) sched(() => runRoulette(pickBestColor(victim)), 720);
+          else sched(() => openColorModal(`🎰 Color Roulette (${victim.name})`, 'Pick a color — draw until you reveal that color!', runRoulette), 420);
+          return;
+        }
+
+        renderLocalArena();
+        sched(() => localAdvance(1), 360);
+      }
+
+      function localSwap(s1, s2) {
+        const a = local.players[s1], b = local.players[s2];
+        const tmp = a.hand; a.hand = b.hand; b.hand = tmp;
+        a.saidUno = a.hand.length === 1;
+        b.saidUno = b.hand.length === 1;
+        SFX.swap();
+        showBanner(`🔄 ${a.name} swapped hands with ${b.name}!`, 'purple');
+      }
+
+      function localTakeStack(seatIdx) {
+        if (local.gameOver) return;
+        if (local.turnTimeoutId) { clearTimeout(local.turnTimeoutId); local.turnTimeoutId = null; }
+        const player = local.players[seatIdx];
+        const n = local.pendingDraw;
+        local.pendingDraw = 0;
+        local.lastDrawValue = 0;
+        local.busy = true;
+        for (let i = 0; i < n; i++) { const c = localDrawOne(); if (c) player.hand.push(c); }
+        player.saidUno = false;
+        SFX.brutal();
+        showBanner(`${player.name} took +${n} cards!`, 'danger');
+        const elim = localCheckMercy(player);
+        if (local.gameOver) return;
+        renderLocalArena();
+        sched(() => localAdvance(1), elim ? 800 : 560);
+      }
+
+      function localDrawAction(seatIdx) {
+        if (local.gameOver) return;
+        const player = local.players[seatIdx];
+        if (local.pendingDraw > 0) { localTakeStack(seatIdx); return; }
+        if (!player.isAI && player.hand.some(localCanPlay)) {
+          showBanner('You already have a playable card!', 'default');
+          return;
+        }
+        if (local.turnTimeoutId) { clearTimeout(local.turnTimeoutId); local.turnTimeoutId = null; }
+        local.busy = true;
+
+        if (local.rules.deckMode === 'classic') {
+          const c = localDrawOne();
+          if (c) {
+            player.hand.push(c);
+            player.saidUno = false;
+            SFX.draw();
+            if (localCanPlay(c)) {
+              renderLocalArena();
+              if (player.isAI) sched(() => localPlayCard(seatIdx, c.id), 480);
+              else { local.busy = false; renderLocalArena(); }
+              return;
+            }
+          }
+          showBanner(`${player.name} drew 1 card.`, 'default');
+          renderLocalArena();
+          sched(() => localAdvance(1), 450);
+          return;
+        }
+
+        // No Mercy: Draw Until Playable
+        let drawn = 0;
+        const step = () => {
+          if (local.gameOver) return;
+          const c = localDrawOne();
+          if (!c) { sched(() => localAdvance(1), 400); return; }
+          player.hand.push(c);
+          player.saidUno = false;
+          drawn++;
+          SFX.draw();
+          if (localCheckMercy(player)) {
+            if (local.gameOver) return;
+            renderLocalArena();
+            sched(() => localAdvance(1), 800);
+            return;
+          }
+          renderLocalArena();
+          if (localCanPlay(c)) {
+            showBanner(`${player.name} drew ${drawn} card${drawn > 1 ? 's' : ''} & found a play!`, 'default');
+            if (player.isAI) sched(() => localPlayCard(seatIdx, c.id), 500);
+            else { local.busy = false; renderLocalArena(); }
+          } else {
+            sched(step, 180);
+          }
+        };
+        step();
+      }
+
+      function pickBestColor(player) {
+        const counts = { red: 0, blue: 0, green: 0, yellow: 0 };
+        player.hand.forEach(c => { if (counts[c.color] !== undefined) counts[c.color]++; });
+        return COLORS.slice().sort((a, b) => counts[b] - counts[a])[0];
+      }
+
+      function runLocalAI() {
+        if (local.gameOver) return;
+        const idx = local.currentIdx;
+        const bot = local.players[idx];
+        if (!bot || !bot.isAI || bot.eliminated) return;
+        const playable = bot.hand.filter(localCanPlay);
+        if (local.pendingDraw > 0) {
+          if (playable.length > 0) {
+            playable.sort((a, b) => a.drawValue - b.drawValue);
+            localPlayCard(idx, playable[0].id);
+          } else {
+            localTakeStack(idx);
+          }
+          return;
+        }
+        if (playable.length === 0) {
+          localDrawAction(idx);
+          return;
+        }
+        const score = (c) => {
+          if (c.type === 'discardAll') return 100 + bot.hand.filter(x => x.color === c.color).length * 10;
+          if (c.type === 'skipAll') return 90;
+          if (c.type === 'draw4') return 82;
+          if (c.type === 'draw2') return 78;
+          if (c.type === 'skip' || c.type === 'reverse') return 70;
+          if (c.type === 'number' && c.value === '7') {
+            const minOther = Math.min(...localActive().filter(p => p.seat !== bot.seat).map(p => p.hand.length));
+            return bot.hand.length > minOther + 2 ? 88 : 25;
+          }
+          if (c.type === 'number') return 55;
+          if (c.type === 'wildRoulette') return 48;
+          if (c.type === 'wildRev4') return localActive().length === 2 ? 5 : 46;
+          return 42;
+        };
+        playable.sort((a, b) => score(b) - score(a));
+        localPlayCard(idx, playable[0].id);
+      }
+
+      // ================== ONLINE SOCKET.IO CLIENT ==================
+      function ensureSocket() {
+        if (socket) return socket;
+        socket = window.io();
+
+        socket.on('room_error', (msg) => showBanner(msg, 'danger'));
+        socket.on('game_banner', ({ text, variant }) => showBanner(text, variant));
+        socket.on('player_emote', ({ seat, emote }) => triggerEmoteBubble(seat, emote));
+
+        socket.on('room_state', (rs) => {
+          isOnlineMatch = true;
+          onlineRoomState = rs;
+
+          if (rs.status === 'lobby') {
+            $('homeScreen').classList.add('hidden');
+            $('gameScreen').classList.add('hidden');
+            $('onlineLobbyScreen').classList.remove('hidden');
+            $('btnHome').classList.remove('hidden');
+            $('winModal').classList.add('hidden');
+            renderOnlineLobby(rs);
+            return;
+          }
+
+          $('homeScreen').classList.add('hidden');
+          $('onlineLobbyScreen').classList.add('hidden');
+          $('gameScreen').classList.remove('hidden');
+          $('btnHome').classList.remove('hidden');
+          $('roomCodePill').textContent = `ROOM #${rs.code}`;
+          $('roomCodePill').classList.remove('hidden');
+
+          if (rs.status === 'finished' && rs.winnerInfo) {
+            startTimerBarLoop(null, 0);
+            SFX.win();
+            try { if (typeof confetti === 'function') confetti({ particleCount: 100, spread: 80, origin: { y: 0.6 } }); } catch (_) {}
+            showWinModal(rs.winnerInfo.winnerName, rs.winnerInfo.reason, rs.winnerInfo.standings, rs.rules.teamMode === '2v2');
+          } else {
+            $('winModal').classList.add('hidden');
+            startTimerBarLoop(rs.turnDeadline, rs.rules.turnTimer);
+          }
+
+          renderSharedArena({
+            players: rs.players,
+            viewerSeat: rs.mySeat,
+            myHand: rs.myHand,
+            topCard: rs.topCard,
+            activeColor: rs.activeColor,
+            direction: rs.direction,
+            currentIdx: rs.currentIdx,
+            deckCount: rs.deckCount,
+            pendingDraw: rs.pendingDraw,
+            lastDrawValue: rs.lastDrawValue,
+            rules: rs.rules,
+            gameOver: rs.status === 'finished',
+            isMyTurn: rs.status === 'playing' && rs.currentIdx === rs.mySeat && !rs.pendingPrompt
+          });
+
+          // Show server-requested prompts (Color picker / 7-Swap / Roulette)
+          if (rs.pendingPrompt) {
+            if (rs.pendingPrompt.type === 'color' || rs.pendingPrompt.type === 'roulette') {
+              openColorModal(rs.pendingPrompt.title, rs.pendingPrompt.subtitle, (color) => {
+                socket.emit('prompt_response', { value: color });
+              });
+            } else if (rs.pendingPrompt.type === 'swap') {
+              openSwapModal(rs.pendingPrompt.options.map(o => ({ seat: o.seat, name: o.name, hand: { length: o.cardCount } })), (seat) => {
+                socket.emit('prompt_response', { value: seat });
+              });
+            }
+          }
+        });
+
+        return socket;
+      }
+
+      function renderOnlineLobby(rs) {
+        $('liveRoomCodeDisplay').textContent = rs.code;
+        $('liveRoomRulesSummary').textContent =
+          `${rs.rules.deckMode === 'nomercy' ? 'No Mercy (168)' : 'Classic (108)'} • ${rs.rules.teamMode === '2v2' ? '2v2 Teams' : 'Free-for-All'} • ${rs.rules.stacking ? 'Stack ON' : 'Stack OFF'} • ${rs.rules.turnTimer ? rs.rules.turnTimer + 's Timer' : 'No Timer'}`;
+
+        const list = $('liveLobbyPlayers');
+        list.innerHTML = '';
+        rs.players.forEach(p => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-sm';
+          row.innerHTML = `
+            <div class="flex items-center gap-2">
+              <span class="w-7 h-7 rounded-full bg-yellow-400 text-black font-black flex items-center justify-center text-xs">${escapeHtml(p.name[0].toUpperCase())}</span>
+              <span class="font-bold text-white">${escapeHtml(p.name)}</span>
+            </div>
+            <span class="text-xs font-extrabold ${p.isHost ? 'text-yellow-400' : p.isAI ? 'text-sky-300' : 'text-emerald-300'}">
+              ${p.isHost ? 'HOST 👑' : p.isAI ? 'BOT 🤖' : 'READY ✓'}
+            </span>
+          `;
+          list.appendChild(row);
+        });
+
+        const me = rs.players[rs.mySeat];
+        if (me && me.isHost) {
+          $('hostControls').classList.remove('hidden');
+          $('guestWaitMsg').classList.add('hidden');
+        } else {
+          $('hostControls').classList.add('hidden');
+          $('guestWaitMsg').classList.remove('hidden');
+        }
+      }
+
+      // ================== SHARED RENDERER ==================
+      function renderCardElement(card, interactive, playable, onClickCard) {
+        const div = document.createElement('div');
+        const colorCls = card.color === 'wild' ? 'card-wild wild' : `card-${card.color}`;
+        div.className = `uno-card ${colorCls} ${interactive ? (playable ? 'playable' : 'unplayable') : ''}`;
+
+        let corner = card.value;
+        let center = '';
+        const txtCls = card.color === 'wild' ? 'text-white' : `text-card-${card.color}`;
+
+        if (card.type === 'number') {
+          center = `<span class="text-3xl sm:text-4xl font-black ${txtCls}">${card.value}</span>`;
+          if (card.value === '7') center += `<span class="text-[8px] font-black uppercase text-zinc-700 mt-0.5">SWAP</span>`;
+          else if (card.value === '0') center += `<span class="text-[8px] font-black uppercase text-zinc-700 mt-0.5">PASS</span>`;
+        } else if (card.type === 'draw2' || card.type === 'draw4') {
+          center = `<span class="text-2xl sm:text-3xl font-black ${txtCls}">${card.value}</span>`;
+        } else if (card.type === 'skip') {
+          center = `<span class="text-3xl sm:text-4xl font-black ${txtCls}">⊘</span>`;
+        } else if (card.type === 'skipAll') {
+          corner = '⊘⊘';
+          center = `<span class="text-2xl sm:text-3xl font-black ${txtCls}">⊘⊘</span><span class="text-[7px] font-black uppercase text-zinc-800 mt-0.5">SKIP ALL</span>`;
+        } else if (card.type === 'reverse') {
+          center = `<span class="text-3xl sm:text-4xl font-black ${txtCls}">⇄</span>`;
+        } else if (card.type === 'discardAll') {
+          corner = 'ALL';
+          center = `<span class="text-base sm:text-lg font-black ${txtCls} leading-tight">DISCARD</span><span class="text-[11px] font-black ${txtCls}">ALL</span>`;
+        } else if (card.type === 'wild') {
+          corner = 'W';
+          center = `<div class="wild-wheel"></div>`;
+        } else if (card.type === 'wild4' || card.type === 'wild6' || card.type === 'wild10') {
+          center = `<div class="wild-wheel mb-1 flex items-center justify-center"><span class="text-[11px] font-black text-black bg-white/90 px-1 rounded">${card.value}</span></div><span class="text-xs sm:text-sm font-black text-yellow-300">${card.value}</span>`;
+        } else if (card.type === 'wildRev4') {
+          corner = '⇄+4';
+          center = `<div class="wild-wheel mb-1 flex items-center justify-center"><span class="text-[10px] font-black text-black bg-white/90 px-1 rounded">⇄</span></div><span class="text-[11px] font-black text-red-400">REV +4</span>`;
+        } else if (card.type === 'wildRoulette') {
+          corner = '🎰';
+          center = `<div class="wild-wheel mb-1"></div><span class="text-[8px] font-black uppercase text-yellow-300">ROULETTE</span>`;
+        }
+
+        div.innerHTML = `
+          <div class="uno-card-oval"></div>
+          <span class="uno-corner tl">${corner}</span>
+          <div class="uno-center">${center}</div>
+          <span class="uno-corner br">${corner}</span>
+        `;
+
+        if (interactive && playable && onClickCard) {
+          div.addEventListener('click', () => onClickCard(card));
+        }
+        return div;
+      }
+
+      function renderLocalArena() {
+        const viewerIdx = getLocalViewerIndex();
+        const viewer = local.players[viewerIdx];
+        renderSharedArena({
+          players: local.players.map(p => ({
+            seat: p.seat,
+            name: p.name,
+            isAI: p.isAI,
+            team: p.team,
+            cardCount: p.hand.length,
+            eliminated: p.eliminated,
+            saidUno: p.saidUno
+          })),
+          viewerSeat: viewerIdx,
+          myHand: viewer ? viewer.hand : [],
+          topCard: localTop(),
+          activeColor: local.activeColor,
+          direction: local.direction,
+          currentIdx: local.currentIdx,
+          deckCount: local.drawPile.length,
+          pendingDraw: local.pendingDraw,
+          lastDrawValue: local.lastDrawValue,
+          rules: local.rules,
+          gameOver: local.gameOver,
+          isMyTurn: !local.gameOver && !local.busy && local.currentIdx === viewerIdx && viewer && !viewer.isAI
+        });
+      }
+
+      function renderSharedArena(view) {
+        const { players, viewerSeat, myHand, topCard, activeColor, direction, currentIdx, deckCount, pendingDraw, lastDrawValue, rules, gameOver, isMyTurn } = view;
+        const limit = rules.mercyLimit || 25;
+        const is2v2 = rules.teamMode === '2v2';
+
+        // Opponents Bar
+        const bar = $('opponentsBar');
+        bar.innerHTML = '';
+        players.forEach(p => {
+          if (p.seat === viewerSeat) return;
+          const isTurn = p.seat === currentIdx && !gameOver;
+          const pct = Math.min(100, Math.round((p.cardCount / limit) * 100));
+          const barColor = rules.mercyLimit > 0 && p.cardCount >= 20 ? 'bg-red-500' : p.cardCount >= 14 ? 'bg-amber-400' : 'bg-emerald-400';
+          const teamTag = is2v2 ? `<span class="text-[9px] font-black px-1.5 py-0.5 rounded ${p.team === 1 ? 'bg-sky-500/25 text-sky-300' : 'bg-rose-500/25 text-rose-300'}">T${p.team}</span>` : '';
+
+          const box = document.createElement('div');
+          box.className = `relative rounded-2xl p-2.5 border transition ${
+            p.eliminated ? 'bg-black/40 border-red-900/50 opacity-50'
+              : isTurn ? 'bg-amber-500/20 border-yellow-400 shadow-lg shadow-yellow-400/20'
+              : 'bg-black/50 border-white/10'
+          }`;
+          box.innerHTML = `
+            <div data-seat-emote="${p.seat}" class="hidden absolute -bottom-7 left-1/2 -translate-x-1/2 z-30 px-2.5 py-0.5 rounded-full bg-white text-black font-black text-xs shadow-xl whitespace-nowrap"></div>
+            <div class="flex items-center justify-between gap-1.5">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="w-6 h-6 rounded-full ${isTurn ? 'bg-yellow-400 text-black' : 'bg-white/15 text-white'} flex items-center justify-center font-black text-xs shrink-0">${escapeHtml(p.name[0].toUpperCase())}</span>
+                <span class="font-bold text-xs text-white truncate">${escapeHtml(p.name)}</span>
+                ${teamTag}
+              </div>
+              <span class="text-xs font-black ${p.eliminated ? 'text-red-400' : p.cardCount === 1 ? 'text-yellow-300' : 'text-zinc-200'} shrink-0">
+                ${p.eliminated ? 'OUT 💀' : p.cardCount === 1 ? 'UNO! 1' : `${p.cardCount} 🃏`}
+              </span>
+            </div>
+            ${rules.mercyLimit > 0 ? `<div class="w-full h-1.5 bg-white/10 rounded-full overflow-hidden mt-2"><div class="h-full ${barColor} transition-all duration-300" style="width:${p.eliminated ? 100 : pct}%"></div></div>` : ''}
+          `;
+          bar.appendChild(box);
+        });
+
+        // Center Table
+        $('directionBadge').innerHTML = direction === 1 ? '<span>↻</span><span>Clockwise</span>' : '<span>↺</span><span>Counter-CW</span>';
+        $('activeColorDot').style.background = COLOR_HEX[activeColor] || '#ef4444';
+        $('activeColorText').textContent = COLOR_LABELS[activeColor] || 'RED';
+        $('deckCountBadge').textContent = `Deck: ${deckCount}`;
+        $('drawDeckTag').textContent = rules.deckMode === 'nomercy' ? 'NO MERCY' : 'CLASSIC';
+        $('centerOrbit').className = `orbit-ring orbit-${activeColor} flex items-center justify-center gap-5 sm:gap-9`;
+
+        if (pendingDraw > 0) {
+          $('stackBanner').classList.remove('hidden');
+          $('stackAmount').textContent = pendingDraw;
+          $('stackMin').textContent = lastDrawValue;
+        } else {
+          $('stackBanner').classList.add('hidden');
+        }
+
+        const discSlot = $('discardPileSlot');
+        discSlot.innerHTML = '';
+        if (topCard) discSlot.appendChild(renderCardElement(topCard, false, false, null));
+
+        const cur = players[currentIdx];
+        if (gameOver) $('turnStatusText').textContent = 'Match Complete!';
+        else if (cur && cur.seat !== viewerSeat) $('turnStatusText').textContent = `${cur.name}'s turn...`;
+        else if (pendingDraw > 0) $('turnStatusText').textContent = rules.stacking ? `Stack a +${lastDrawValue}+ card, or take +${pendingDraw}!` : `Take +${pendingDraw} cards!`;
+        else $('turnStatusText').textContent = `Your turn — play a matching card or draw!`;
+
+        // Viewer Hand & Controls
+        const me = players[viewerSeat];
+        if (me) {
+          $('currentPlayerAvatar').textContent = me.name[0].toUpperCase();
+          $('humanPlayerName').textContent = me.name;
+          if (is2v2) {
+            $('humanTeamBadge').textContent = `TEAM ${me.team}`;
+            $('humanTeamBadge').classList.remove('hidden');
+          } else {
+            $('humanTeamBadge').classList.add('hidden');
+          }
+          $('humanCardCount').textContent = me.eliminated ? 'KNOCKED OUT 💀' : rules.mercyLimit > 0 ? `${myHand.length} / ${limit}` : `${myHand.length} cards`;
+          if (rules.mercyLimit > 0) {
+            $('mercyBarWrap').classList.remove('hidden');
+            const mPct = Math.min(100, Math.round((myHand.length / limit) * 100));
+            $('mercyBar').style.width = `${mPct}%`;
+            $('mercyBar').className = `h-full transition-all duration-300 ${myHand.length >= 20 ? 'bg-red-500' : myHand.length >= 14 ? 'bg-amber-400' : 'bg-emerald-400'}`;
+          } else {
+            $('mercyBarWrap').classList.add('hidden');
+          }
+
+          if (isMyTurn && pendingDraw > 0) {
+            $('btnTakeStack').classList.remove('hidden');
+            $('btnTakeStackNum').textContent = pendingDraw;
+            $('drawBtnHint').textContent = `Take +${pendingDraw}`;
+          } else {
+            $('btnTakeStack').classList.add('hidden');
+            $('drawBtnHint').textContent = 'Draw';
+          }
+
+          $('btnUnoCall').disabled = !(isMyTurn && myHand.length <= 2 && !me.saidUno);
+          $('btnUnoCall').textContent = me.saidUno ? '✓ UNO!' : '📢 UNO!';
+
+          const handEl = $('playerHand');
+          handEl.innerHTML = '';
+          if (me.eliminated) {
+            handEl.innerHTML = '<div class="w-full text-center text-red-400 font-bold text-sm py-8">You were knocked out by the 25-card Mercy Rule!</div>';
+          } else {
+            const checkPlayable = (card) => {
+              if (!isMyTurn) return false;
+              if (pendingDraw > 0) return rules.stacking && card.drawValue > 0 && card.drawValue >= lastDrawValue;
+              if (card.color === 'wild') return true;
+              if (card.color === activeColor) return true;
+              if (!topCard) return true;
+              if (card.type === 'number' && topCard.type === 'number' && card.value === topCard.value) return true;
+              if (card.type !== 'number' && card.type === topCard.type) return true;
+              return false;
+            };
+            myHand.forEach(card => {
+              const ok = checkPlayable(card);
+              handEl.appendChild(renderCardElement(card, true, ok, (clickedCard) => {
+                ensureAudio();
+                if (isOnlineMatch && socket) {
+                  SFX.play();
+                  socket.emit('play_card', { cardId: clickedCard.id });
+                } else {
+                  localPlayCard(local.currentIdx, clickedCard.id);
+                }
+              }));
+            });
+          }
+        }
+      }
+
+      // ================== MODALS ==================
+      function openColorModal(title, subtitle, onPick) {
+        $('colorModalTitle').textContent = title;
+        $('colorModalSub').textContent = subtitle;
+        local.pendingColorCb = onPick;
+        $('colorModal').classList.remove('hidden');
+      }
+      document.querySelectorAll('.color-choice').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const cb = local.pendingColorCb;
+          local.pendingColorCb = null;
+          $('colorModal').classList.add('hidden');
+          if (cb) cb(btn.dataset.color);
+        });
+      });
+
+      function openSwapModal(targets, onPickSeat) {
+        const box = $('swapTargets');
+        box.innerHTML = '';
+        targets.forEach(t => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'w-full py-3 px-4 rounded-2xl bg-white/10 hover:bg-yellow-400 hover:text-black font-bold text-white flex items-center justify-between transition';
+          btn.innerHTML = `<span>${escapeHtml(t.name)}</span><span class="text-xs px-2 py-0.5 rounded-full bg-black/30">${t.hand.length} cards</span>`;
+          btn.addEventListener('click', () => {
+            $('swapModal').classList.add('hidden');
+            onPickSeat(t.seat);
+          });
+          box.appendChild(btn);
+        });
+        $('swapModal').classList.remove('hidden');
+      }
+
+      function showWinModal(title, reason, standings, is2v2) {
+        $('winTitle').textContent = title;
+        $('winReason').textContent = reason;
+        const list = $('winStandings');
+        list.innerHTML = '';
+        standings.slice().sort((a, b) => (b.isWinner - a.isWinner) || (a.eliminated - b.eliminated) || (a.cardCount - b.cardCount)).forEach((p, idx) => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between text-xs sm:text-sm';
+          const status = p.isWinner ? '<span class="text-yellow-400 font-black">WINNER 🏆</span>'
+            : p.eliminated ? '<span class="text-red-400 font-bold">KNOCKED OUT 💀</span>'
+            : `<span class="text-zinc-300 font-semibold">${p.cardCount} cards</span>`;
+          const teamStr = is2v2 ? ` (T${p.team})` : '';
+          row.innerHTML = `<span class="font-bold text-white">${idx + 1}. ${escapeHtml(p.name)}${teamStr}</span>${status}`;
+          list.appendChild(row);
+        });
+        $('winModal').classList.remove('hidden');
+      }
+
+      // ================== BUTTON EVENTS ==================
+      $('tileQuick').addEventListener('click', () => startLocalMatch('quick'));
+      $('tile2v2').addEventListener('click', () => startLocalMatch('2v2'));
+      $('tilePass').addEventListener('click', () => startLocalMatch('pass'));
+
+      $('tileOnline').addEventListener('click', () => {
+        ensureAudio();
+        if (!hasLiveServer) {
+          $('hostInfoModal').classList.remove('hidden');
+          return;
+        }
+        const s = ensureSocket();
+        const name = ($('playerNameInput').value || 'Host').trim().slice(0, 16) || 'Host';
+        s.emit('create_room', {
+          name,
+          rules: {
+            deckMode: config.deckMode,
+            teamMode: 'ffa',
+            stacking: config.stacking,
+            sevenZero: config.sevenZero,
+            mercyLimit: config.mercyLimit,
+            turnTimer: config.turnTimer,
+            maxPlayers: config.playerCount
+          }
+        });
+      });
+
+      $('btnJoinRoom').addEventListener('click', () => {
+        ensureAudio();
+        if (!hasLiveServer) {
+          $('hostInfoModal').classList.remove('hidden');
+          return;
+        }
+        const code = ($('joinCodeInput').value || '').trim();
+        if (code.length !== 4) {
+          showBanner('Enter a valid 4-digit Room Code!', 'danger');
+          return;
+        }
+        const name = ($('playerNameInput').value || 'Player').trim().slice(0, 16) || 'Player';
+        ensureSocket().emit('join_room', { code, name });
+      });
+
+      $('btnAddBot').addEventListener('click', () => { if (socket) socket.emit('add_bot'); });
+      $('btnStartLiveRoom').addEventListener('click', () => { if (socket) socket.emit('start_room_game'); });
+      $('btnCopyCode').addEventListener('click', () => {
+        const code = $('liveRoomCodeDisplay').textContent;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(code).catch(() => {});
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = code;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+        }
+        showBanner(`Room Code ${code} Copied!`, 'gold');
+      });
+
+      $('drawPileBtn').addEventListener('click', () => {
+        ensureAudio();
+        if (isOnlineMatch && socket) {
+          socket.emit('draw_card');
+        } else {
+          const cur = local.players[local.currentIdx];
+          if (!cur || cur.isAI || local.busy || local.gameOver) return;
+          localDrawAction(local.currentIdx);
+        }
+      });
+
+      $('btnTakeStack').addEventListener('click', () => {
+        ensureAudio();
+        if (isOnlineMatch && socket) {
+          socket.emit('take_stack');
+        } else {
+          const cur = local.players[local.currentIdx];
+          if (!cur || cur.isAI || local.busy || local.gameOver || local.pendingDraw <= 0) return;
+          localTakeStack(local.currentIdx);
+        }
+      });
+
+      $('btnUnoCall').addEventListener('click', () => {
+        ensureAudio();
+        if (isOnlineMatch && socket) {
+          socket.emit('call_uno');
+        } else {
+          const cur = local.players[local.currentIdx];
+          if (!cur || cur.isAI || local.gameOver) return;
+          cur.saidUno = true;
+          SFX.uno();
+          showBanner(`📢 ${cur.name} yelled UNO!`, 'gold');
+          renderLocalArena();
+        }
+      });
+
+      $('btnSortHand').addEventListener('click', () => {
+        const order = { red: 1, blue: 2, green: 3, yellow: 4, wild: 5 };
+        if (isOnlineMatch && onlineRoomState) {
+          onlineRoomState.myHand.sort((a, b) => (order[a.color] - order[b.color]) || a.value.localeCompare(b.value));
+          renderSharedArena({
+            players: onlineRoomState.players,
+            viewerSeat: onlineRoomState.mySeat,
+            myHand: onlineRoomState.myHand,
+            topCard: onlineRoomState.topCard,
+            activeColor: onlineRoomState.activeColor,
+            direction: onlineRoomState.direction,
+            currentIdx: onlineRoomState.currentIdx,
+            deckCount: onlineRoomState.deckCount,
+            pendingDraw: onlineRoomState.pendingDraw,
+            lastDrawValue: onlineRoomState.lastDrawValue,
+            rules: onlineRoomState.rules,
+            gameOver: onlineRoomState.status === 'finished',
+            isMyTurn: onlineRoomState.status === 'playing' && onlineRoomState.currentIdx === onlineRoomState.mySeat
+          });
+        } else {
+          const v = local.players[getLocalViewerIndex()];
+          if (v && !v.eliminated) {
+            v.hand.sort((a, b) => (order[a.color] - order[b.color]) || a.value.localeCompare(b.value));
+            renderLocalArena();
+          }
+        }
+      });
+
+      $('btnEmoteToggle').addEventListener('click', () => {
+        $('emotePopover').classList.toggle('hidden');
+      });
+      document.querySelectorAll('.emote-send').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const emote = btn.dataset.emote;
+          $('emotePopover').classList.add('hidden');
+          if (isOnlineMatch && socket) {
+            socket.emit('send_emote', { emote });
+          } else {
+            triggerEmoteBubble(getLocalViewerIndex(), emote);
+          }
+        });
+      });
+
+      $('btnRevealHand').addEventListener('click', () => {
+        ensureAudio();
+        $('passOverlay').classList.add('hidden');
+        renderLocalArena();
+      });
+
+      $('btnPlayAgain').addEventListener('click', () => {
+        if (isOnlineMatch && socket) {
+          socket.emit('start_room_game');
+        } else {
+          startLocalMatch(local.mode);
+        }
+      });
+
+      const goHome = () => {
+        clearLocalTimers();
+        local.gameOver = true;
+        isOnlineMatch = false;
+        $('gameScreen').classList.add('hidden');
+        $('onlineLobbyScreen').classList.add('hidden');
+        $('homeScreen').classList.remove('hidden');
+        $('btnHome').classList.add('hidden');
+        $('winModal').classList.add('hidden');
+        $('passOverlay').classList.add('hidden');
+      };
+      $('btnHome').addEventListener('click', goHome);
+      $('btnBackHome').addEventListener('click', goHome);
+
+      $('btnCloseHostInfo').addEventListener('click', () => $('hostInfoModal').classList.add('hidden'));
+      $('btnPlayLocalInstead').addEventListener('click', () => {
+        $('hostInfoModal').classList.add('hidden');
+        startLocalMatch('quick');
+      });
+
+      $('btnSound').addEventListener('click', () => {
+        soundEnabled = !soundEnabled;
+        $('btnSound').textContent = soundEnabled ? '🔊' : '🔇';
+        if (soundEnabled) ensureAudio();
+      });
+      $('btnRules').addEventListener('click', () => $('rulesModal').classList.remove('hidden'));
+      $('btnCloseRules').addEventListener('click', () => $('rulesModal').classList.add('hidden'));
+      $('rulesModal').addEventListener('click', (e) => { if (e.target === $('rulesModal')) $('rulesModal').classList.add('hidden'); });
+
+      refreshConfigUI();
+    })();
+  </script>
+</body>
+</html>
