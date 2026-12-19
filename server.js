@@ -32,7 +32,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 // ==================== GAME CONSTANTS ====================
 const COLORS = ['red', 'blue', 'green', 'yellow'];
 const COLOR_LABELS = { red: 'RED', blue: 'BLUE', green: 'GREEN', yellow: 'YELLOW' };
-const BOT_NAMES = ['Rohan', 'Priya', 'Kabir', 'Ananya', 'Vikram'];
+const BOT_NAMES = ['Rohan', 'Priya', 'Kabir', 'Ananya', 'Vikram', 'Aarav', 'Neha', 'Siddharth', 'Meera'];
 const rooms = new Map();
 let globalCardUid = 1;
 
@@ -160,6 +160,33 @@ function emitBanner(room, text, variant = 'default') {
   io.to(room.code).emit('game_banner', { text, variant });
 }
 
+function getSpokenCardText(card, chosenColor = null) {
+  const colorMap = { red: 'Red', blue: 'Blue', green: 'Green', yellow: 'Yellow' };
+  const cName = colorMap[card.color] || (chosenColor ? colorMap[chosenColor] : '');
+  if (card.type === 'number') {
+    if (card.value === '7') return `${cName} 7! Swap!`;
+    if (card.value === '0') return `${cName} 0! Pass hands!`;
+    return `${cName} ${card.value}`;
+  }
+  if (card.type === 'draw2') return `${cName} Plus 2!`;
+  if (card.type === 'draw4') return `${cName} Plus 4!`;
+  if (card.type === 'skip') return `${cName} Skip!`;
+  if (card.type === 'skipAll') return `${cName} Skip Everyone!`;
+  if (card.type === 'reverse') return `${cName} Reverse!`;
+  if (card.type === 'discardAll') return `${cName} Discard All!`;
+  if (card.type === 'wild') return chosenColor ? `Wild! ${colorMap[chosenColor]}!` : 'Wild Card!';
+  if (card.type === 'wild4') return 'Wild Plus 4!';
+  if (card.type === 'wildRev4') return 'Wild Reverse Plus 4!';
+  if (card.type === 'wild6') return 'Wild Plus 6! No Mercy!';
+  if (card.type === 'wild10') return 'Wild Plus 10! Brutal!';
+  if (card.type === 'wildRoulette') return 'Wild Color Roulette!';
+  return card.value || 'Card';
+}
+
+function emitSpoken(room, text, sfx = 'play') {
+  io.to(room.code).emit('card_spoken', { text, sfx });
+}
+
 function broadcastRoom(room) {
   const top = topDiscard(room);
   const publicPlayers = room.players.map((p, idx) => ({
@@ -204,6 +231,7 @@ function checkMercy(room, player) {
     room.asidePile.push(...player.hand);
     player.hand = [];
     emitBanner(room, `💀 ${player.name} HIT ${limit}+ CARDS — KNOCKED OUT!`, 'danger');
+    emitSpoken(room, `${player.name} knocked out!`, 'knockout');
     const alive = activePlayers(room);
     if (room.rules.teamMode === '2v2') {
       const teamsAlive = new Set(alive.map(p => p.team));
@@ -331,6 +359,10 @@ function playCardServer(room, seatIdx, cardId) {
   clearRoomTimers(room);
   player.hand.splice(pos, 1);
   room.discardPile.push(card);
+  const sfxKind = (card.drawValue >= 4 || card.type === 'wildRoulette') ? 'brutal'
+    : (card.type === 'skipAll' || card.type === 'discardAll') ? 'crazy'
+    : (card.value === '7' || card.value === '0') ? 'swap' : 'play';
+  emitSpoken(room, getSpokenCardText(card), sfxKind);
 
   let extraDiscarded = 0;
   if (card.type === 'discardAll') {
@@ -652,9 +684,9 @@ io.on('connection', (socket) => {
         teamMode: rules?.teamMode === '2v2' ? '2v2' : 'ffa',
         stacking: rules?.stacking !== false,
         sevenZero: rules?.sevenZero !== false,
-        mercyLimit: rules?.mercyLimit === 0 ? 0 : 25,
+        mercyLimit: rules?.mercyLimit === 0 ? 0 : 50,
         turnTimer: Number(rules?.turnTimer ?? 20),
-        maxPlayers: Math.min(6, Math.max(2, Number(rules?.maxPlayers || 4)))
+        maxPlayers: Math.min(10, Math.max(2, Number(rules?.maxPlayers || 4)))
       },
       players: [{
         id: socket.id,
@@ -678,7 +710,9 @@ io.on('connection', (socket) => {
       turnDeadline: null,
       turnTimerId: null,
       aiTimerId: null,
-      winnerInfo: null
+      winnerInfo: null,
+      chatHistory: [],
+      voicePeers: new Set()
     };
     rooms.set(code, room);
     socket.join(code);
@@ -823,6 +857,7 @@ io.on('connection', (socket) => {
     if (p.hand.length <= 2) {
       p.saidUno = true;
       emitBanner(room, `📢 ${p.name} yelled UNO!`, 'gold');
+      emitSpoken(room, 'UNO!', 'uno');
       broadcastRoom(room);
     }
   });
@@ -850,11 +885,76 @@ io.on('connection', (socket) => {
     });
   });
 
+  // ==================== LIVE TEXT CHAT ====================
+  socket.on('chat_send', ({ text }) => {
+    const room = rooms.get(socket.data.roomCode);
+    if (!room) return;
+    const seat = room.players.findIndex(p => p.socketId === socket.id);
+    if (seat === -1) return;
+    const clean = String(text || '').trim().slice(0, 240);
+    if (!clean) return;
+    const msg = {
+      id: Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      seat,
+      name: room.players[seat].name,
+      text: clean,
+      ts: Date.now()
+    };
+    room.chatHistory.push(msg);
+    if (room.chatHistory.length > 60) room.chatHistory.shift();
+    io.to(room.code).emit('chat_message', msg);
+  });
+
+  socket.on('chat_history_request', () => {
+    const room = rooms.get(socket.data.roomCode);
+    if (!room) return;
+    socket.emit('chat_history', room.chatHistory);
+  });
+
+  // ==================== WEBRTC VOICE CHAT SIGNALING ====================
+  socket.on('voice_join', () => {
+    const room = rooms.get(socket.data.roomCode);
+    if (!room) return;
+    const seat = room.players.findIndex(p => p.socketId === socket.id);
+    if (seat === -1) return;
+    const existingPeers = Array.from(room.voicePeers).filter(id => id !== socket.id);
+    room.voicePeers.add(socket.id);
+    socket.emit('voice_existing_peers', {
+      peers: existingPeers.map(pid => {
+        const p = room.players.find(x => x.socketId === pid);
+        return { socketId: pid, name: p ? p.name : 'Player' };
+      })
+    });
+    socket.to(room.code).emit('voice_peer_joined', {
+      socketId: socket.id,
+      name: room.players[seat].name
+    });
+    io.to(room.code).emit('voice_count', { count: room.voicePeers.size });
+  });
+
+  socket.on('voice_leave', () => {
+    const room = rooms.get(socket.data.roomCode);
+    if (!room) return;
+    if (room.voicePeers.delete(socket.id)) {
+      socket.to(room.code).emit('voice_peer_left', { socketId: socket.id });
+      io.to(room.code).emit('voice_count', { count: room.voicePeers.size });
+    }
+  });
+
+  socket.on('voice_signal', ({ to, signal }) => {
+    if (!to || !signal) return;
+    io.to(to).emit('voice_signal', { from: socket.id, signal });
+  });
+
   socket.on('disconnect', () => {
     const code = socket.data.roomCode;
     if (!code) return;
     const room = rooms.get(code);
     if (!room) return;
+    if (room.voicePeers && room.voicePeers.delete(socket.id)) {
+      socket.to(room.code).emit('voice_peer_left', { socketId: socket.id });
+      io.to(room.code).emit('voice_count', { count: room.voicePeers.size });
+    }
     const idx = room.players.findIndex(p => p.socketId === socket.id);
     if (idx === -1) return;
 
