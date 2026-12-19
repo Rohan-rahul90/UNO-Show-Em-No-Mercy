@@ -160,12 +160,12 @@ function emitBanner(room, text, variant = 'default') {
   io.to(room.code).emit('game_banner', { text, variant });
 }
 
-function getSpokenCardText(card, chosenColor = null) {
+function getSpokenCardText(card, chosenColor = null, sevenZeroOn = false) {
   const colorMap = { red: 'Red', blue: 'Blue', green: 'Green', yellow: 'Yellow' };
   const cName = colorMap[card.color] || (chosenColor ? colorMap[chosenColor] : '');
   if (card.type === 'number') {
-    if (card.value === '7') return `${cName} 7! Swap!`;
-    if (card.value === '0') return `${cName} 0! Pass hands!`;
+    if (sevenZeroOn && card.value === '7') return `${cName} 7! Swap!`;
+    if (sevenZeroOn && card.value === '0') return `${cName} 0! Pass hands!`;
     return `${cName} ${card.value}`;
   }
   if (card.type === 'draw2') return `${cName} Plus 2!`;
@@ -364,7 +364,7 @@ function playCardServer(room, seatIdx, cardId) {
   const sfxKind = (card.drawValue >= 4 || card.type === 'wildRoulette') ? 'brutal'
     : (card.type === 'skipAll' || card.type === 'discardAll') ? 'crazy'
     : (card.value === '7' || card.value === '0') ? 'swap' : 'play';
-  emitSpoken(room, getSpokenCardText(card), sfxKind);
+  emitSpoken(room, getSpokenCardText(card, null, Boolean(room.rules.sevenZero)), sfxKind);
 
   let extraDiscarded = 0;
   if (card.type === 'discardAll') {
@@ -699,7 +699,7 @@ io.on('connection', (socket) => {
         deckMode: rules?.deckMode === 'classic' ? 'classic' : 'nomercy',
         teamMode: rules?.teamMode === '2v2' ? '2v2' : 'ffa',
         stacking: rules?.stacking !== false,
-        sevenZero: rules?.sevenZero !== false,
+        sevenZero: Boolean(rules?.sevenZero),
         mercyLimit: rules?.mercyLimit === 0 ? 0 : 50,
         drawUntilPlayable: Boolean(rules?.drawUntilPlayable),
         turnTimer: Number(rules?.turnTimer ?? 20),
@@ -897,13 +897,13 @@ io.on('connection', (socket) => {
     const target = room.players[targetSeat];
     if (!target || target.eliminated || target.hand.length !== 1 || target.saidUno) return;
     const catcher = room.players[catcherSeat];
-    for (let i = 0; i < 2; i++) {
+    for (let i = 0; i < 10; i++) {
       const c = drawOne(room);
       if (c) target.hand.push(c);
     }
     target.saidUno = false;
-    emitBanner(room, `🚨 ${catcher.name} CAUGHT ${target.name}! (+2 Cards)`, 'danger');
-    emitSpoken(room, `Caught! ${target.name} draws 2!`, 'brutal');
+    emitBanner(room, `🚨 ${catcher.name} CAUGHT ${target.name}! (+10 Cards)`, 'danger');
+    emitSpoken(room, `Caught! ${target.name} draws 10!`, 'brutal');
     checkMercy(room, target);
     broadcastRoom(room);
   });
