@@ -1,0 +1,16 @@
+{
+  "name": "uno-no-mercy-online",
+  "version": "1.0.0",
+  "description": "UNO! Mobile-style Show 'Em No Mercy live online multiplayer card game with 4-digit Room Codes, 2v2, House Rules, and AI Bots.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1"
+  }
+}
