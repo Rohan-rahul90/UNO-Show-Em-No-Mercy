@@ -216,6 +216,7 @@ function broadcastRoom(room) {
       currentIdx: room.currentIdx,
       deckCount: room.drawPile.length,
       pendingDraw: room.pendingDraw,
+      hasDrawnThisTurn: Boolean(room.hasDrawnThisTurn),
       lastDrawValue: room.lastDrawValue,
       turnDeadline: room.turnDeadline,
       pendingPrompt: room.pendingPrompt && room.pendingPrompt.targetSeat === idx ? room.pendingPrompt : null,
@@ -324,6 +325,7 @@ function advanceTurn(room, steps = 1) {
     if (alive[0]) finishGame(room, alive[0], 'Last player standing!');
     return;
   }
+  room.hasDrawnThisTurn = false;
   room.currentIdx = nextActiveIndex(room, room.currentIdx, steps);
   startTurnTimer(room);
 }
@@ -597,8 +599,11 @@ function drawForPlayer(room, seatIdx) {
   clearRoomTimers(room);
   const player = room.players[seatIdx];
 
-  if (room.rules.deckMode === 'nomercy') {
-    // Draw until playable
+  if (room.hasDrawnThisTurn && !player.isAI) {
+    emitBanner(room, 'Play your drawn card or tap Pass!', 'default');
+    return;
+  }
+  if (room.rules.drawUntilPlayable) {
     let drawn = 0;
     let playableCard = null;
     while (drawn < 30) {
@@ -621,22 +626,29 @@ function drawForPlayer(room, seatIdx) {
     if (playableCard && player.isAI) {
       playCardServer(room, seatIdx, playableCard.id);
     } else if (playableCard) {
+      room.hasDrawnThisTurn = true;
       startTurnTimer(room);
     } else {
       advanceTurn(room, 1);
     }
   } else {
-    // Classic: draw 1 card; if playable, can play immediately or pass
+    // Default: Draw strictly 1 card!
     const c = drawOne(room);
     if (c) {
       player.hand.push(c);
       player.saidUno = false;
+      if (checkMercy(room, player)) {
+        if (room.status !== 'playing') return;
+        advanceTurn(room, 1);
+        return;
+      }
       if (canPlayCard(room, c)) {
         if (player.isAI) {
           playCardServer(room, seatIdx, c.id);
           return;
         }
-        emitBanner(room, `${player.name} drew a playable card!`, 'default');
+        room.hasDrawnThisTurn = true;
+        emitBanner(room, `${player.name} drew 1 playable card!`, 'default');
         startTurnTimer(room);
         return;
       }
@@ -685,6 +697,7 @@ io.on('connection', (socket) => {
         stacking: rules?.stacking !== false,
         sevenZero: rules?.sevenZero !== false,
         mercyLimit: rules?.mercyLimit === 0 ? 0 : 50,
+        drawUntilPlayable: Boolean(rules?.drawUntilPlayable),
         turnTimer: Number(rules?.turnTimer ?? 20),
         maxPlayers: Math.min(10, Math.max(2, Number(rules?.maxPlayers || 4)))
       },
@@ -707,6 +720,7 @@ io.on('connection', (socket) => {
       pendingDraw: 0,
       lastDrawValue: 0,
       pendingPrompt: null,
+      hasDrawnThisTurn: false,
       turnDeadline: null,
       turnTimerId: null,
       aiTimerId: null,
@@ -839,6 +853,15 @@ io.on('connection', (socket) => {
     if (!room) return;
     const seat = room.players.findIndex(p => p.socketId === socket.id);
     if (seat !== -1) drawForPlayer(room, seat);
+  });
+
+  socket.on('pass_turn', () => {
+    const room = rooms.get(socket.data.roomCode);
+    if (!room || room.status !== 'playing' || !room.hasDrawnThisTurn) return;
+    const seat = room.players.findIndex(p => p.socketId === socket.id);
+    if (seat !== room.currentIdx) return;
+    emitBanner(room, `${room.players[seat].name} passed turn.`, 'default');
+    advanceTurn(room, 1);
   });
 
   socket.on('take_stack', () => {
