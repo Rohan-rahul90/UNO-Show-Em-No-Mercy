@@ -146,13 +146,61 @@
       box-shadow: 0 2px 8px rgba(0,0,0,0.5);
     }
 
-    .hand-scroll {
-      scrollbar-width: thin;
-      scrollbar-color: rgba(255,255,255,0.28) transparent;
+    /* 16:9 Single-Frame Arena Layout */
+    .stage-16-9 {
+      width: 100%;
+      max-width: 1280px;
+      aspect-ratio: 16 / 9;
+      max-height: calc(100vh - 58px);
+      margin: auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      border-radius: 20px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: radial-gradient(ellipse at 50% 45%, rgba(165, 22, 34, 0.25) 0%, rgba(0, 0, 0, 0.45) 100%);
+      box-shadow: 0 20px 60px rgba(0,0,0,0.65);
     }
-    .hand-scroll::-webkit-scrollbar { height: 6px; }
-    .hand-scroll::-webkit-scrollbar-track { background: transparent; }
-    .hand-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.28); border-radius: 999px; }
+    @media (max-width: 767px) and (orientation: portrait) {
+      .stage-16-9 {
+        aspect-ratio: auto;
+        min-height: calc(100vh - 58px);
+        max-height: calc(100vh - 58px);
+        border-radius: 0;
+        border: none;
+      }
+    }
+    /* No-Swipe Auto-Fan Hand Container */
+    .hand-fan {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      flex-wrap: nowrap;
+      overflow: visible;
+      width: 100%;
+      padding: 22px 8px 6px 8px;
+      min-height: 122px;
+    }
+    .hand-fan.two-rows {
+      flex-wrap: wrap;
+      row-gap: 4px;
+      padding-top: 10px;
+    }
+    .hand-fan .uno-card {
+      width: var(--hand-card-w, 76px);
+      height: var(--hand-card-h, 110px);
+      margin-left: var(--hand-overlap, 0px);
+      position: relative;
+    }
+    .hand-fan .uno-card:first-child {
+      margin-left: 0;
+    }
+    .hand-fan .uno-card.playable:hover,
+    .hand-fan .uno-card.playable:focus-visible {
+      transform: translateY(-22px) scale(1.12);
+      z-index: 60 !important;
+    }
 
     @keyframes popIn {
       0% { transform: scale(0.75) translateY(12px); opacity: 0; }
@@ -222,10 +270,23 @@
     </div>
 
     <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <button id="btnVoiceToggle" type="button" class="hidden px-2.5 py-1.5 rounded-xl bg-emerald-600/80 hover:bg-emerald-500 text-xs sm:text-sm font-bold text-white transition flex items-center gap-1" title="Live Voice Chat">
+        <span id="voiceIcon">🎤</span><span id="voiceLabel" class="hidden sm:inline">Voice</span>
+      </button>
+      <button id="btnMicMute" type="button" class="hidden px-2.5 py-1.5 rounded-xl bg-amber-500/85 hover:bg-amber-400 text-xs sm:text-sm font-black text-black transition" title="Mute / Unmute Mic">
+        🎙️ On
+      </button>
+      <button id="btnOpenChat" type="button" class="hidden relative px-2.5 py-1.5 rounded-xl bg-sky-600/85 hover:bg-sky-500 text-xs sm:text-sm font-bold text-white transition flex items-center gap-1" title="Live Room Chat">
+        <span>💬</span><span class="hidden sm:inline">Chat</span>
+        <span id="chatUnreadBadge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-black flex items-center justify-center">0</span>
+      </button>
       <button id="btnRules" type="button" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs sm:text-sm font-bold text-white transition">
         ? Rules
       </button>
-      <button id="btnSound" type="button" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs sm:text-sm font-bold text-white transition" title="Sound">
+      <button id="btnMusic" type="button" class="px-2.5 py-1.5 rounded-xl bg-purple-600/75 hover:bg-purple-500 text-xs sm:text-sm font-bold text-white transition" title="Background Music">
+        🎵
+      </button>
+      <button id="btnSound" type="button" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs sm:text-sm font-bold text-white transition" title="Sound &amp; Voice">
         🔊
       </button>
       <button id="btnHome" type="button" class="hidden px-2.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-xs sm:text-sm font-bold text-white transition">
@@ -331,6 +392,10 @@
               <button type="button" data-pcount="4" class="pcount-btn py-1.5 rounded-lg bg-red-600 border border-red-400 font-bold text-xs text-white">4</button>
               <button type="button" data-pcount="5" class="pcount-btn py-1.5 rounded-lg bg-white/5 border border-white/10 font-bold text-xs">5</button>
               <button type="button" data-pcount="6" class="pcount-btn py-1.5 rounded-lg bg-white/5 border border-white/10 font-bold text-xs">6</button>
+              <button type="button" data-pcount="7" class="pcount-btn py-1.5 rounded-lg bg-white/5 border border-white/10 font-bold text-xs">7</button>
+              <button type="button" data-pcount="8" class="pcount-btn py-1.5 rounded-lg bg-white/5 border border-white/10 font-bold text-xs">8</button>
+              <button type="button" data-pcount="9" class="pcount-btn py-1.5 rounded-lg bg-white/5 border border-white/10 font-bold text-xs">9</button>
+              <button type="button" data-pcount="10" class="pcount-btn py-1.5 rounded-lg bg-white/5 border border-white/10 font-bold text-xs">10</button>
             </div>
           </div>
 
@@ -354,8 +419,8 @@
 
             <div class="flex items-center justify-between">
               <div>
-                <div class="font-bold text-white">💀 Mercy Knockout (25)</div>
-                <div class="text-[11px] text-zinc-400">25+ cards = instant out</div>
+                <div class="font-bold text-white">💀 Mercy Knockout (50)</div>
+                <div class="text-[11px] text-zinc-400">50+ cards = instant out</div>
               </div>
               <button id="togMercy" type="button" class="toggle-pill on" aria-label="Toggle Mercy Rule"></button>
             </div>
@@ -409,13 +474,13 @@
   </main>
 
   <!-- ==================== GAME ARENA (UNO! MOBILE TABLE) ==================== -->
-  <main id="gameScreen" class="hidden flex-1 flex flex-col justify-between w-full max-w-6xl mx-auto px-2.5 sm:px-5 py-2 gap-2">
+  <main id="gameScreen" class="hidden flex-1 flex items-center justify-center p-1.5 sm:p-3 overflow-hidden"><div class="stage-16-9 px-2.5 sm:px-4 py-2 gap-1.5">
 
     <!-- OPPONENTS SEAT BAR -->
     <section id="opponentsBar" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2 w-full relative"></section>
 
     <!-- CENTER OVAL TABLE -->
-    <section class="flex-1 flex flex-col items-center justify-center py-2 relative min-h-[220px]">
+    <section class="flex-1 flex flex-col items-center justify-center py-1 relative min-h-[160px]">
       <!-- Top Info Pills -->
       <div class="flex flex-wrap items-center justify-center gap-2 mb-2.5">
         <div id="roomCodePill" class="hidden px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-xs font-black text-emerald-300">
@@ -493,7 +558,7 @@
             <div class="flex items-center gap-1.5">
               <span id="humanPlayerName" class="font-extrabold text-sm sm:text-base text-white truncate">You</span>
               <span id="humanTeamBadge" class="hidden px-1.5 py-0.5 rounded text-[10px] font-black bg-sky-500/25 text-sky-300 border border-sky-400/40">TEAM 1</span>
-              <span id="humanCardCount" class="px-2 py-0.5 rounded-full text-xs font-extrabold bg-white/15 text-white">7 / 25</span>
+              <span id="humanCardCount" class="px-2 py-0.5 rounded-full text-xs font-extrabold bg-white/15 text-white">7 / 50</span>
             </div>
             <div id="mercyBarWrap" class="w-28 sm:w-40 h-1.5 bg-white/10 rounded-full overflow-hidden mt-1">
               <div id="mercyBar" class="h-full bg-emerald-400 transition-all duration-300" style="width: 28%"></div>
@@ -517,10 +582,10 @@
         </div>
       </div>
 
-      <!-- Hand cards container -->
-      <div id="playerHand" class="hand-scroll flex items-end gap-1.5 sm:gap-2 overflow-x-auto pt-5 pb-1.5 px-1 min-h-[136px] sm:min-h-[156px]"></div>
+      <!-- Hand cards container (Auto-Fit Fan, Zero Swipe) -->
+      <div id="playerHand" class="hand-fan"></div>
     </section>
-  </main>
+  </div></main>
 
   <!-- COLOR PICKER MODAL -->
   <div id="colorModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
@@ -606,7 +671,7 @@
       </div>
       <div class="space-y-3 text-xs sm:text-sm text-zinc-300 leading-relaxed">
         <div class="p-3 rounded-xl bg-red-500/15 border border-red-500/30">
-          <strong class="text-red-300">💀 Mercy Rule (25+ Cards):</strong> 25 ya zyada cards hote hi player OUT! Last standing ya 0 cards wala jeet jata hai.
+          <strong class="text-red-300">💀 Mercy Rule (50+ Cards):</strong> 50 ya zyada cards hote hi player OUT! Last standing ya 0 cards wala jeet jata hai.
         </div>
         <div class="p-3 rounded-xl bg-blue-500/15 border border-blue-500/30">
           <strong class="text-sky-300">🤝 2v2 Partner Mode:</strong> Tum aur tumhare samne wala player ek team ho — dono mein se koi bhi 0 cards par pahuncha toh poori team jeet jati hai!
@@ -622,11 +687,117 @@
     </div>
   </div>
 
+  <!-- LIVE TEXT CHAT DRAWER -->
+  <div id="chatDrawer" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center sm:justify-end p-0 sm:p-4">
+    <div class="w-full sm:w-96 h-[75vh] sm:h-[82vh] bg-zinc-950 border-t sm:border border-white/20 rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-pop">
+      <div class="px-4 py-3 bg-zinc-900 border-b border-white/10 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">💬</span>
+          <div>
+            <div class="font-black text-sm text-white leading-tight">Room Chat &amp; Voice</div>
+            <div id="chatVoiceStatus" class="text-[11px] text-emerald-400 font-semibold">Live room messages</div>
+          </div>
+        </div>
+        <button id="btnCloseChat" type="button" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold">✕</button>
+      </div>
+
+      <!-- Messages List -->
+      <div id="chatMessages" class="flex-1 overflow-y-auto p-3.5 space-y-2.5 text-xs sm:text-sm">
+        <div class="text-center text-zinc-500 text-xs py-4">Say hi to your friends! 👋</div>
+      </div>
+
+      <!-- Quick Phrases -->
+      <div class="px-3 py-1.5 bg-zinc-900/70 border-t border-white/10 flex items-center gap-1.5 overflow-x-auto">
+        <button type="button" data-qchat="Bhai +10 mat maar! 😂" class="qchat-btn shrink-0 px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-[11px] font-bold text-zinc-200">Bhai +10 mat maar! 😂</button>
+        <button type="button" data-qchat="No Mercy! 🔥" class="qchat-btn shrink-0 px-2.5 py-1 rounded-full bg-red-600/60 hover:bg-red-500 text-[11px] font-bold text-white">No Mercy! 🔥</button>
+        <button type="button" data-qchat="UNO bolna mat bhool! 📢" class="qchat-btn shrink-0 px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-[11px] font-bold text-zinc-200">UNO bol! 📢</button>
+        <button type="button" data-qchat="Nice move! 👏" class="qchat-btn shrink-0 px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-[11px] font-bold text-zinc-200">Nice! 👏</button>
+      </div>
+
+      <!-- Input Row -->
+      <form id="chatForm" class="p-3 bg-zinc-900 border-t border-white/10 flex items-center gap-2">
+        <input id="chatInput" type="text" maxlength="240" autocomplete="off" placeholder="Message likho..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-black/60 border border-white/15 text-white text-sm font-medium focus:outline-none focus:border-sky-400" />
+        <button type="submit" class="px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-black font-black text-sm transition shrink-0">Send</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Hidden container for remote WebRTC voice audio streams -->
+  <div id="remoteAudios" class="hidden"></div>
+
   <script>
     (() => {
       // ================== AUDIO ENGINE ==================
       let audioCtx = null;
       let soundEnabled = true;
+      let musicEnabled = true;
+      let bgmTimer = null;
+      let bgmStep = 0;
+
+      // Soft Chill Ambient Background Music (Warm Rhodes/Pad Chords — Web Audio API)
+      const BGM_CHORDS = [
+        [261.63, 329.63, 392.00, 493.88], // Cmaj7
+        [220.00, 261.63, 329.63, 392.00], // Am7
+        [174.61, 220.00, 261.63, 329.63], // Fmaj7
+        [196.00, 246.94, 293.66, 392.00]  // G6
+      ];
+
+      function playSoftChord(freqs) {
+        const ctx = ensureAudio();
+        if (!ctx || !musicEnabled || !soundEnabled) return;
+        const now = ctx.currentTime;
+        const master = ctx.createGain();
+        // Keep music soft & relaxing (even softer if voice chat is active)
+        const targetVol = (typeof voiceActive !== 'undefined' && voiceActive) ? 0.012 : 0.038;
+        master.gain.setValueAtTime(0.0001, now);
+        master.gain.linearRampToValueAtTime(targetVol, now + 0.65);
+        master.gain.exponentialRampToValueAtTime(0.0008, now + 3.4);
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(950, now);
+        master.connect(filter);
+        filter.connect(ctx.destination);
+
+        freqs.forEach((f, i) => {
+          const osc = ctx.createOscillator();
+          osc.type = i === 0 ? 'sine' : 'triangle';
+          osc.frequency.setValueAtTime(f, now);
+          const noteGain = ctx.createGain();
+          noteGain.gain.setValueAtTime(i === 0 ? 0.35 : 0.2, now);
+          osc.connect(noteGain);
+          noteGain.connect(master);
+          osc.start(now + i * 0.06);
+          osc.stop(now + 3.5);
+        });
+      }
+
+      function startBackgroundMusic() {
+        if (!musicEnabled || !soundEnabled || bgmTimer) return;
+        playSoftChord(BGM_CHORDS[bgmStep % BGM_CHORDS.length]);
+        bgmStep++;
+        bgmTimer = setInterval(() => {
+          if (!musicEnabled || !soundEnabled) return;
+          playSoftChord(BGM_CHORDS[bgmStep % BGM_CHORDS.length]);
+          bgmStep++;
+        }, 3200);
+      }
+
+      function stopBackgroundMusic() {
+        if (bgmTimer) {
+          clearInterval(bgmTimer);
+          bgmTimer = null;
+        }
+      }
+
+      // Auto-start soft background music on first user gesture
+      const unlockMusicOnce = () => {
+        if (musicEnabled && soundEnabled) startBackgroundMusic();
+        window.removeEventListener('pointerdown', unlockMusicOnce);
+        window.removeEventListener('keydown', unlockMusicOnce);
+      };
+      window.addEventListener('pointerdown', unlockMusicOnce);
+      window.addEventListener('keydown', unlockMusicOnce);
       function ensureAudio() {
         if (!soundEnabled) return null;
         if (!audioCtx) {
@@ -652,21 +823,77 @@
         osc.stop(ctx.currentTime + dur);
       }
       const SFX = {
-        play: () => playTone(440, 0.08, 'triangle', 0.14, 660),
-        draw: () => playTone(260, 0.07, 'sine', 0.1, 180),
-        brutal: () => { playTone(130, 0.24, 'sawtooth', 0.18, 52); setTimeout(() => playTone(92, 0.26, 'square', 0.14, 42), 70); },
-        swap: () => { playTone(350, 0.12, 'triangle', 0.14, 590); setTimeout(() => playTone(590, 0.12, 'triangle', 0.14, 350), 95); },
-        uno: () => { playTone(587, 0.12, 'triangle', 0.18); setTimeout(() => playTone(880, 0.24, 'triangle', 0.2), 110); },
-        knockout: () => { playTone(180, 0.34, 'sawtooth', 0.2, 40); setTimeout(() => playTone(105, 0.38, 'square', 0.16, 36), 120); },
-        win: () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => playTone(f, 0.22, 'triangle', 0.18), i * 110)),
-        emote: () => playTone(620, 0.09, 'sine', 0.1, 820)
+        play: () => {
+          playTone(520, 0.07, 'triangle', 0.16, 840);
+          setTimeout(() => playTone(760, 0.06, 'sine', 0.12, 980), 45);
+        },
+        draw: () => playTone(300, 0.08, 'triangle', 0.12, 170),
+        crazy: () => {
+          playTone(340, 0.1, 'sawtooth', 0.15, 920);
+          setTimeout(() => playTone(680, 0.14, 'triangle', 0.16, 1280), 80);
+        },
+        brutal: () => {
+          playTone(170, 0.22, 'sawtooth', 0.22, 48);
+          setTimeout(() => playTone(120, 0.28, 'square', 0.18, 38), 65);
+          setTimeout(() => playTone(640, 0.12, 'sawtooth', 0.14, 220), 110);
+        },
+        swap: () => {
+          playTone(360, 0.11, 'triangle', 0.16, 720);
+          setTimeout(() => playTone(720, 0.12, 'triangle', 0.16, 360), 90);
+        },
+        uno: () => {
+          [587, 784, 1174].forEach((f, i) => setTimeout(() => playTone(f, 0.16, 'triangle', 0.2), i * 75));
+        },
+        knockout: () => {
+          playTone(210, 0.36, 'sawtooth', 0.24, 38);
+          setTimeout(() => playTone(115, 0.42, 'square', 0.2, 30), 110);
+        },
+        win: () => [523, 659, 784, 1046, 1318].forEach((f, i) => setTimeout(() => playTone(f, 0.22, 'triangle', 0.2), i * 95)),
+        emote: () => playTone(640, 0.09, 'sine', 0.12, 920)
       };
+
+      // Crazy Voice Card Announcer (Web Speech API)
+      function getSpokenCardText(card, chosenColor = null) {
+        const colorMap = { red: 'Red', blue: 'Blue', green: 'Green', yellow: 'Yellow' };
+        const cName = colorMap[card.color] || (chosenColor ? colorMap[chosenColor] : '');
+        if (card.type === 'number') {
+          if (card.value === '7') return `${cName} 7! Swap!`;
+          if (card.value === '0') return `${cName} 0! Pass hands!`;
+          return `${cName} ${card.value}`;
+        }
+        if (card.type === 'draw2') return `${cName} Plus 2!`;
+        if (card.type === 'draw4') return `${cName} Plus 4!`;
+        if (card.type === 'skip') return `${cName} Skip!`;
+        if (card.type === 'skipAll') return `${cName} Skip Everyone!`;
+        if (card.type === 'reverse') return `${cName} Reverse!`;
+        if (card.type === 'discardAll') return `${cName} Discard All!`;
+        if (card.type === 'wild') return chosenColor ? `Wild! ${colorMap[chosenColor]}!` : 'Wild Card!';
+        if (card.type === 'wild4') return 'Wild Plus 4!';
+        if (card.type === 'wildRev4') return 'Wild Reverse Plus 4!';
+        if (card.type === 'wild6') return 'Wild Plus 6! No Mercy!';
+        if (card.type === 'wild10') return 'Wild Plus 10! Brutal!';
+        if (card.type === 'wildRoulette') return 'Wild Color Roulette!';
+        return card.value || 'Card';
+      }
+
+      function speakAnnouncement(text, hype = false) {
+        if (!soundEnabled || !text || typeof window.speechSynthesis === 'undefined') return;
+        try {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(String(text));
+          u.lang = 'en-IN';
+          u.rate = hype ? 1.18 : 1.12;
+          u.pitch = hype ? 1.25 : 1.08;
+          u.volume = 1.0;
+          window.speechSynthesis.speak(u);
+        } catch (_) {}
+      }
 
       // ================== CONSTANTS ==================
       const COLORS = ['red', 'blue', 'green', 'yellow'];
       const COLOR_LABELS = { red: 'RED', blue: 'BLUE', green: 'GREEN', yellow: 'YELLOW' };
       const COLOR_HEX = { red: '#ef4444', blue: '#3b82f6', green: '#22c55e', yellow: '#facc15' };
-      const BOT_NAMES = ['Rohan', 'Priya', 'Kabir', 'Ananya', 'Vikram'];
+      const BOT_NAMES = ['Rohan', 'Priya', 'Kabir', 'Ananya', 'Vikram', 'Aarav', 'Neha', 'Siddharth', 'Meera'];
       const BOT_EMOTES = ['😂', '🔥', '😱', '😡', 'Nice!', 'No Mercy!'];
       const $ = (id) => document.getElementById(id);
 
@@ -691,7 +918,7 @@
         playerCount: 4,
         stacking: true,
         sevenZero: true,
-        mercyLimit: 25,
+        mercyLimit: 50,
         turnTimer: 20
       };
 
@@ -726,7 +953,7 @@
       document.querySelectorAll('.pcount-btn').forEach(b => b.addEventListener('click', () => { config.playerCount = Number(b.dataset.pcount); refreshConfigUI(); }));
       $('togStack').addEventListener('click', () => { config.stacking = !config.stacking; refreshConfigUI(); });
       $('togSevenZero').addEventListener('click', () => { config.sevenZero = !config.sevenZero; refreshConfigUI(); });
-      $('togMercy').addEventListener('click', () => { config.mercyLimit = config.mercyLimit > 0 ? 0 : 25; refreshConfigUI(); });
+      $('togMercy').addEventListener('click', () => { config.mercyLimit = config.mercyLimit > 0 ? 0 : 50; refreshConfigUI(); });
       document.querySelectorAll('.timer-btn').forEach(b => b.addEventListener('click', () => { config.turnTimer = Number(b.dataset.timer); refreshConfigUI(); }));
 
       // ================== BANNER & EMOTES ==================
@@ -1042,6 +1269,7 @@
           player.hand = [];
           SFX.knockout();
           showBanner(`💀 ${player.name} HIT ${limit}+ CARDS — KNOCKED OUT!`, 'danger');
+          speakAnnouncement(`${player.name} knocked out!`, true);
           const alive = localActive();
           if (local.rules.teamMode === '2v2') {
             const teams = new Set(alive.map(p => p.team));
@@ -1101,9 +1329,13 @@
         }
         if (card.color !== 'wild') local.activeColor = card.color;
 
-        if (card.drawValue >= 4 || card.type === 'wildRoulette') SFX.brutal();
+        const isBrutal = card.drawValue >= 4 || card.type === 'wildRoulette';
+        const isCrazy = card.type === 'skipAll' || card.type === 'discardAll';
+        if (isBrutal) SFX.brutal();
+        else if (isCrazy) SFX.crazy();
         else if (card.value === '7' || card.value === '0') SFX.swap();
         else SFX.play();
+        speakAnnouncement(getSpokenCardText(card), isBrutal || isCrazy);
 
         if (player.hand.length === 0) {
           localEndGame(player, `${player.name} emptied their hand!`);
@@ -1412,12 +1644,70 @@
 
         socket.on('room_error', (msg) => showBanner(msg, 'danger'));
         socket.on('game_banner', ({ text, variant }) => showBanner(text, variant));
+        socket.on('card_spoken', ({ text, sfx }) => {
+          if (sfx && SFX[sfx]) SFX[sfx]();
+          speakAnnouncement(text, sfx === 'brutal' || sfx === 'crazy' || sfx === 'uno' || sfx === 'knockout');
+        });
         socket.on('player_emote', ({ seat, emote }) => triggerEmoteBubble(seat, emote));
+
+        socket.on('chat_history', (msgs) => {
+          chatLog = Array.isArray(msgs) ? msgs : [];
+          renderChatMessages();
+        });
+        socket.on('chat_message', (msg) => {
+          chatLog.push(msg);
+          if (chatLog.length > 80) chatLog.shift();
+          renderChatMessages();
+          if ($('chatDrawer').classList.contains('hidden')) {
+            unreadChatCount++;
+            updateUnreadBadge();
+            SFX.emote();
+            showBanner(`💬 ${msg.name}: ${msg.text.slice(0, 36)}`, 'default');
+          }
+        });
+
+        // WebRTC Voice Signaling
+        socket.on('voice_count', ({ count }) => {
+          voicePeerCount = count || 0;
+          updateVoiceUI();
+        });
+        socket.on('voice_existing_peers', async ({ peers }) => {
+          for (const peer of peers) {
+            await createPeerConnection(peer.socketId, true);
+          }
+        });
+        socket.on('voice_peer_joined', ({ socketId, name }) => {
+          if (voiceActive) {
+            showBanner(`🎤 ${name} joined Voice Chat`, 'default');
+          }
+        });
+        socket.on('voice_peer_left', ({ socketId }) => {
+          closePeer(socketId);
+        });
+        socket.on('voice_signal', async ({ from, signal }) => {
+          if (!voiceActive) return;
+          let pc = peerConnections[from];
+          if (!pc) pc = await createPeerConnection(from, false);
+          try {
+            if (signal.sdp) {
+              await pc.setRemoteDescription(new RTCSessionDescription(signal.sdp));
+              if (signal.sdp.type === 'offer') {
+                const answer = await pc.createAnswer();
+                await pc.setLocalDescription(answer);
+                socket.emit('voice_signal', { to: from, signal: { sdp: pc.localDescription } });
+              }
+            } else if (signal.candidate) {
+              await pc.addIceCandidate(new RTCIceCandidate(signal.candidate));
+            }
+          } catch (_) {}
+        });
 
         socket.on('room_state', (rs) => {
           isOnlineMatch = true;
           onlineRoomState = rs;
 
+          $('btnOpenChat').classList.remove('hidden');
+          $('btnVoiceToggle').classList.remove('hidden');
           if (rs.status === 'lobby') {
             $('homeScreen').classList.add('hidden');
             $('gameScreen').classList.add('hidden');
@@ -1592,7 +1882,7 @@
 
       function renderSharedArena(view) {
         const { players, viewerSeat, myHand, topCard, activeColor, direction, currentIdx, deckCount, pendingDraw, lastDrawValue, rules, gameOver, isMyTurn } = view;
-        const limit = rules.mercyLimit || 25;
+        const limit = rules.mercyLimit || 50;
         const is2v2 = rules.teamMode === '2v2';
 
         // Opponents Bar
@@ -1602,7 +1892,7 @@
           if (p.seat === viewerSeat) return;
           const isTurn = p.seat === currentIdx && !gameOver;
           const pct = Math.min(100, Math.round((p.cardCount / limit) * 100));
-          const barColor = rules.mercyLimit > 0 && p.cardCount >= 20 ? 'bg-red-500' : p.cardCount >= 14 ? 'bg-amber-400' : 'bg-emerald-400';
+          const barColor = rules.mercyLimit > 0 && p.cardCount >= 40 ? 'bg-red-500' : p.cardCount >= 28 ? 'bg-amber-400' : 'bg-emerald-400';
           const teamTag = is2v2 ? `<span class="text-[9px] font-black px-1.5 py-0.5 rounded ${p.team === 1 ? 'bg-sky-500/25 text-sky-300' : 'bg-rose-500/25 text-rose-300'}">T${p.team}</span>` : '';
 
           const box = document.createElement('div');
@@ -1670,7 +1960,7 @@
             $('mercyBarWrap').classList.remove('hidden');
             const mPct = Math.min(100, Math.round((myHand.length / limit) * 100));
             $('mercyBar').style.width = `${mPct}%`;
-            $('mercyBar').className = `h-full transition-all duration-300 ${myHand.length >= 20 ? 'bg-red-500' : myHand.length >= 14 ? 'bg-amber-400' : 'bg-emerald-400'}`;
+            $('mercyBar').className = `h-full transition-all duration-300 ${myHand.length >= 40 ? 'bg-red-500' : myHand.length >= 28 ? 'bg-amber-400' : 'bg-emerald-400'}`;
           } else {
             $('mercyBarWrap').classList.add('hidden');
           }
@@ -1690,7 +1980,7 @@
           const handEl = $('playerHand');
           handEl.innerHTML = '';
           if (me.eliminated) {
-            handEl.innerHTML = '<div class="w-full text-center text-red-400 font-bold text-sm py-8">You were knocked out by the 25-card Mercy Rule!</div>';
+            handEl.innerHTML = '<div class="w-full text-center text-red-400 font-bold text-sm py-8">You were knocked out by the 50-card Mercy Rule!</div>';
           } else {
             const checkPlayable = (card) => {
               if (!isMyTurn) return false;
@@ -1702,9 +1992,34 @@
               if (card.type !== 'number' && card.type === topCard.type) return true;
               return false;
             };
-            myHand.forEach(card => {
+            // Dynamically compute card size & overlap so ALL cards fit in 1 frame with ZERO swiping
+            const count = myHand.length;
+            const availW = Math.max(280, (handEl.clientWidth || window.innerWidth - 40) - 20);
+            const isSmall = window.innerWidth < 640;
+            const baseW = isSmall ? (count > 12 ? 56 : 66) : (count > 14 ? 66 : 80);
+            const baseH = Math.round(baseW * 1.44);
+            handEl.style.setProperty('--hand-card-w', baseW + 'px');
+            handEl.style.setProperty('--hand-card-h', baseH + 'px');
+            if (count > 18) {
+              handEl.classList.add('two-rows');
+              const half = Math.ceil(count / 2);
+              const step = Math.max(18, Math.min(baseW + 4, (availW - baseW) / Math.max(1, half - 1)));
+              const overlap = Math.min(4, Math.floor(step - baseW));
+              handEl.style.setProperty('--hand-overlap', overlap + 'px');
+            } else {
+              handEl.classList.remove('two-rows');
+              const totalNatural = count * baseW + Math.max(0, count - 1) * 6;
+              if (totalNatural <= availW) {
+                handEl.style.setProperty('--hand-overlap', '6px');
+              } else {
+                const step = Math.max(20, (availW - baseW) / Math.max(1, count - 1));
+                const overlap = Math.floor(step - baseW);
+                handEl.style.setProperty('--hand-overlap', overlap + 'px');
+              }
+            }
+            myHand.forEach((card, cIdx) => {
               const ok = checkPlayable(card);
-              handEl.appendChild(renderCardElement(card, true, ok, (clickedCard) => {
+              const cardNode = renderCardElement(card, true, ok, (clickedCard) => {
                 ensureAudio();
                 if (isOnlineMatch && socket) {
                   SFX.play();
@@ -1712,7 +2027,9 @@
                 } else {
                   localPlayCard(local.currentIdx, clickedCard.id);
                 }
-              }));
+              });
+              cardNode.style.zIndex = String(cIdx + 1);
+              handEl.appendChild(cardNode);
             });
           }
         }
@@ -1860,6 +2177,7 @@
           cur.saidUno = true;
           SFX.uno();
           showBanner(`📢 ${cur.name} yelled UNO!`, 'gold');
+          speakAnnouncement('UNO!', true);
           renderLocalArena();
         }
       });
@@ -1923,12 +2241,20 @@
 
       const goHome = () => {
         clearLocalTimers();
+        stopVoiceChat();
         local.gameOver = true;
         isOnlineMatch = false;
+        chatLog = [];
+        unreadChatCount = 0;
+        updateUnreadBadge();
         $('gameScreen').classList.add('hidden');
         $('onlineLobbyScreen').classList.add('hidden');
         $('homeScreen').classList.remove('hidden');
         $('btnHome').classList.add('hidden');
+        $('btnOpenChat').classList.add('hidden');
+        $('btnVoiceToggle').classList.add('hidden');
+        $('btnMicMute').classList.add('hidden');
+        $('chatDrawer').classList.add('hidden');
         $('winModal').classList.add('hidden');
         $('passOverlay').classList.add('hidden');
       };
@@ -1941,14 +2267,265 @@
         startLocalMatch('quick');
       });
 
+      $('btnMusic').addEventListener('click', () => {
+        musicEnabled = !musicEnabled;
+        $('btnMusic').textContent = musicEnabled ? '🎵' : '🔇';
+        $('btnMusic').className = musicEnabled
+          ? 'px-2.5 py-1.5 rounded-xl bg-purple-600/75 hover:bg-purple-500 text-xs sm:text-sm font-bold text-white transition'
+          : 'px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs sm:text-sm font-bold text-zinc-400 transition';
+        if (musicEnabled && soundEnabled) startBackgroundMusic();
+        else stopBackgroundMusic();
+      });
+
       $('btnSound').addEventListener('click', () => {
         soundEnabled = !soundEnabled;
         $('btnSound').textContent = soundEnabled ? '🔊' : '🔇';
-        if (soundEnabled) ensureAudio();
+        if (soundEnabled) {
+          ensureAudio();
+          if (musicEnabled) startBackgroundMusic();
+        } else {
+          stopBackgroundMusic();
+          if (typeof window.speechSynthesis !== 'undefined') {
+            try { window.speechSynthesis.cancel(); } catch (_) {}
+          }
+        }
+      });
+
+      window.addEventListener('resize', () => {
+        if (!$('gameScreen').classList.contains('hidden')) {
+          if (isOnlineMatch && onlineRoomState) {
+            renderSharedArena({
+              players: onlineRoomState.players,
+              viewerSeat: onlineRoomState.mySeat,
+              myHand: onlineRoomState.myHand,
+              topCard: onlineRoomState.topCard,
+              activeColor: onlineRoomState.activeColor,
+              direction: onlineRoomState.direction,
+              currentIdx: onlineRoomState.currentIdx,
+              deckCount: onlineRoomState.deckCount,
+              pendingDraw: onlineRoomState.pendingDraw,
+              lastDrawValue: onlineRoomState.lastDrawValue,
+              rules: onlineRoomState.rules,
+              gameOver: onlineRoomState.status === 'finished',
+              isMyTurn: onlineRoomState.status === 'playing' && onlineRoomState.currentIdx === onlineRoomState.mySeat
+            });
+          } else if (local.players.length > 0) {
+            renderLocalArena();
+          }
+        }
       });
       $('btnRules').addEventListener('click', () => $('rulesModal').classList.remove('hidden'));
       $('btnCloseRules').addEventListener('click', () => $('rulesModal').classList.add('hidden'));
       $('rulesModal').addEventListener('click', (e) => { if (e.target === $('rulesModal')) $('rulesModal').classList.add('hidden'); });
+
+      // ================== LIVE TEXT CHAT & WEBRTC VOICE ENGINE ==================
+      let chatLog = [];
+      let unreadChatCount = 0;
+      let voiceActive = false;
+      let micMuted = false;
+      let localAudioStream = null;
+      let voicePeerCount = 0;
+      const peerConnections = {};
+      const RTC_CONFIG = {
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:stun1.l.google.com:19302' },
+          { urls: 'stun:stun2.l.google.com:19302' }
+        ]
+      };
+
+      function updateUnreadBadge() {
+        const b = $('chatUnreadBadge');
+        if (unreadChatCount > 0) {
+          b.textContent = unreadChatCount > 9 ? '9+' : String(unreadChatCount);
+          b.classList.remove('hidden');
+        } else {
+          b.classList.add('hidden');
+        }
+      }
+
+      function renderChatMessages() {
+        const box = $('chatMessages');
+        if (!chatLog.length) {
+          box.innerHTML = '<div class="text-center text-zinc-500 text-xs py-4">Say hi to your friends! 👋</div>';
+          return;
+        }
+        const mySeat = isOnlineMatch && onlineRoomState ? onlineRoomState.mySeat : 0;
+        box.innerHTML = '';
+        chatLog.forEach(m => {
+          const isMe = m.seat === mySeat;
+          const wrap = document.createElement('div');
+          wrap.className = `flex flex-col ${isMe ? 'items-end' : 'items-start'}`;
+          wrap.innerHTML = `
+            <span class="text-[10px] font-bold text-zinc-400 mb-0.5 px-1">${escapeHtml(m.name)}</span>
+            <div class="max-w-[82%] px-3 py-2 rounded-2xl text-xs sm:text-sm font-medium break-words ${
+              isMe ? 'bg-sky-500 text-black rounded-br-sm font-semibold' : 'bg-white/10 text-white rounded-bl-sm'
+            }">${escapeHtml(m.text)}</div>
+          `;
+          box.appendChild(wrap);
+        });
+        box.scrollTop = box.scrollHeight;
+      }
+
+      function sendChatMessage(text) {
+        const clean = String(text || '').trim();
+        if (!clean) return;
+        if (isOnlineMatch && socket) {
+          socket.emit('chat_send', { text: clean });
+        } else {
+          const myName = ($('playerNameInput').value || 'You').trim() || 'You';
+          chatLog.push({ id: Date.now(), seat: 0, name: myName, text: clean, ts: Date.now() });
+          renderChatMessages();
+        }
+      }
+
+      $('btnOpenChat').addEventListener('click', () => {
+        $('chatDrawer').classList.remove('hidden');
+        unreadChatCount = 0;
+        updateUnreadBadge();
+        if (isOnlineMatch && socket) socket.emit('chat_history_request');
+        renderChatMessages();
+        setTimeout(() => $('chatInput').focus(), 80);
+      });
+      $('btnCloseChat').addEventListener('click', () => $('chatDrawer').classList.add('hidden'));
+      $('chatDrawer').addEventListener('click', (e) => {
+        if (e.target === $('chatDrawer')) $('chatDrawer').classList.add('hidden');
+      });
+      $('chatForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const inp = $('chatInput');
+        sendChatMessage(inp.value);
+        inp.value = '';
+      });
+      document.querySelectorAll('.qchat-btn').forEach(btn => {
+        btn.addEventListener('click', () => sendChatMessage(btn.dataset.qchat));
+      });
+
+      function updateVoiceUI() {
+        const btn = $('btnVoiceToggle');
+        const muteBtn = $('btnMicMute');
+        const statusEl = $('chatVoiceStatus');
+        if (voiceActive) {
+          btn.className = 'px-2.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-xs sm:text-sm font-bold text-white transition flex items-center gap-1';
+          $('voiceIcon').textContent = '📞';
+          $('voiceLabel').textContent = `Leave (${voicePeerCount})`;
+          muteBtn.classList.remove('hidden');
+          muteBtn.textContent = micMuted ? '🔇 Muted' : '🎙️ On';
+          muteBtn.className = micMuted
+            ? 'px-2.5 py-1.5 rounded-xl bg-zinc-700 hover:bg-zinc-600 text-xs sm:text-sm font-black text-red-300 transition'
+            : 'px-2.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-xs sm:text-sm font-black text-black transition';
+          statusEl.textContent = `🎤 Voice Live (${voicePeerCount} connected)`;
+        } else {
+          btn.className = 'px-2.5 py-1.5 rounded-xl bg-emerald-600/85 hover:bg-emerald-500 text-xs sm:text-sm font-bold text-white transition flex items-center gap-1';
+          $('voiceIcon').textContent = '🎤';
+          $('voiceLabel').textContent = voicePeerCount > 0 ? `Voice (${voicePeerCount})` : 'Voice';
+          muteBtn.classList.add('hidden');
+          statusEl.textContent = voicePeerCount > 0 ? `${voicePeerCount} in Voice — tap 🎤 to join` : 'Live room messages';
+        }
+      }
+
+      async function createPeerConnection(remoteSocketId, isInitiator) {
+        if (peerConnections[remoteSocketId]) return peerConnections[remoteSocketId];
+        const pc = new RTCPeerConnection(RTC_CONFIG);
+        peerConnections[remoteSocketId] = pc;
+
+        if (localAudioStream) {
+          localAudioStream.getTracks().forEach(track => pc.addTrack(track, localAudioStream));
+        }
+
+        pc.onicecandidate = (e) => {
+          if (e.candidate && socket) {
+            socket.emit('voice_signal', { to: remoteSocketId, signal: { candidate: e.candidate } });
+          }
+        };
+
+        pc.ontrack = (e) => {
+          let audioEl = document.getElementById(`audio_${remoteSocketId}`);
+          if (!audioEl) {
+            audioEl = document.createElement('audio');
+            audioEl.id = `audio_${remoteSocketId}`;
+            audioEl.autoplay = true;
+            audioEl.playsInline = true;
+            $('remoteAudios').appendChild(audioEl);
+          }
+          audioEl.srcObject = e.streams[0];
+          audioEl.play().catch(() => {});
+        };
+
+        pc.onconnectionstatechange = () => {
+          if (['failed', 'closed', 'disconnected'].includes(pc.connectionState)) {
+            closePeer(remoteSocketId);
+          }
+        };
+
+        if (isInitiator) {
+          try {
+            const offer = await pc.createOffer();
+            await pc.setLocalDescription(offer);
+            if (socket) socket.emit('voice_signal', { to: remoteSocketId, signal: { sdp: pc.localDescription } });
+          } catch (_) {}
+        }
+        return pc;
+      }
+
+      function closePeer(remoteSocketId) {
+        if (peerConnections[remoteSocketId]) {
+          try { peerConnections[remoteSocketId].close(); } catch (_) {}
+          delete peerConnections[remoteSocketId];
+        }
+        const audioEl = document.getElementById(`audio_${remoteSocketId}`);
+        if (audioEl) audioEl.remove();
+      }
+
+      async function startVoiceChat() {
+        if (!isOnlineMatch || !socket) {
+          showBanner('Voice chat works inside Live Online Rooms!', 'default');
+          return;
+        }
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showBanner('Microphone not supported in this browser.', 'danger');
+          return;
+        }
+        try {
+          localAudioStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+          voiceActive = true;
+          micMuted = false;
+          socket.emit('voice_join');
+          updateVoiceUI();
+          showBanner('🎤 Voice Chat Connected!', 'gold');
+        } catch (err) {
+          showBanner('Mic permission denied! Allow microphone in Chrome.', 'danger');
+        }
+      }
+
+      function stopVoiceChat() {
+        if (voiceActive && socket) socket.emit('voice_leave');
+        voiceActive = false;
+        micMuted = false;
+        Object.keys(peerConnections).forEach(closePeer);
+        if (localAudioStream) {
+          localAudioStream.getTracks().forEach(t => t.stop());
+          localAudioStream = null;
+        }
+        updateVoiceUI();
+      }
+
+      $('btnVoiceToggle').addEventListener('click', () => {
+        ensureAudio();
+        if (voiceActive) {
+          stopVoiceChat();
+          showBanner('Left Voice Chat', 'default');
+        } else {
+          startVoiceChat();
+        }
+      });
+
+      $('btnMicMute').addEventListener('click', () => {
+        if (!voiceActive || !localAudioStream) return;
+        micMuted = !micMuted;
+        localAudioStream.getAudioTracks().forEach(t => { t.enabled = !micMuted; });
+        updateVoiceUI();
+      });
 
       refreshConfigUI();
     })();
